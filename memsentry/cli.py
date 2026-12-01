@@ -5,7 +5,7 @@ import sys
 
 import typer
 
-from memsentry.findings import Severity
+from memsentry.findings import Finding, Severity
 from memsentry.report import max_severity, render_text, to_json, to_sarif
 from memsentry.scanner import scan_path
 
@@ -21,14 +21,14 @@ _FAIL_ORDER = {
 
 @app.command()
 def scan(
-    path: str = typer.Argument(..., help="A memory file, or a directory to scan recursively."),
+    paths: list[str] = typer.Argument(..., help="Memory files, or directories to scan recursively."),
     json_out: str | None = typer.Option(None, "--json", help="Write JSON results to this path."),
     sarif_out: str | None = typer.Option(None, "--sarif", help="Write SARIF 2.1.0 results to this path."),
     fail_on: str | None = typer.Option(
         None, "--fail-on", help="Exit non-zero if any finding is at or above this severity (low/medium/high/critical)."
     ),
 ) -> None:
-    """Scan a memory file or directory for injected-instruction patterns."""
+    """Scan memory files or directories for injected-instruction patterns."""
     threshold: Severity | None = None
     if fail_on:
         try:
@@ -36,11 +36,15 @@ def scan(
         except ValueError:
             print(f"Unknown --fail-on severity: {fail_on!r} (use low, medium, high or critical)", file=sys.stderr)
             raise typer.Exit(code=2)
-    if not os.path.exists(path):
-        print(f"No such file or directory: {path}", file=sys.stderr)
+    missing = [p for p in paths if not os.path.exists(p)]
+    if missing:
+        for p in missing:
+            print(f"No such file or directory: {p}", file=sys.stderr)
         raise typer.Exit(code=2)
 
-    results = scan_path(path)
+    results: dict[str, list[Finding]] = {}
+    for p in paths:
+        results.update(scan_path(p))
 
     print(render_text(results))
 
