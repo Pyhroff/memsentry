@@ -2,6 +2,11 @@
 
 memsentry shipped as a single v1.0.0. This file tracks changes after that release.
 
+## Unreleased
+
+- The CLI accepts several paths (`memsentry CLAUDE.md AGENTS.md .cursor/rules/`) and combines the results; one path works as before.
+- `.pre-commit-hooks.yaml`: a `memsentry` hook for agent-context files, failing on high or critical findings.
+
 ## v1.3.1
 
 - **Security fix: instructions hidden in Unicode tag characters were not detected.** Tag characters (U+E0020-U+E007E, "ASCII smuggling") render as nothing but are read by models. `canonical()` deleted them as format characters and hidden_payload only knew five zero-width code points, so a CLAUDE.md line carrying a complete hidden instruction scanned as clean. Tag characters are now decoded to the ASCII they mirror before the phrase rules run, and reported by hidden_payload.
