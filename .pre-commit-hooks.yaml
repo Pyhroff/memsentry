@@ -1,0 +1,8 @@
+- id: memsentry
+  name: memsentry
+  description: Flag injected instructions in agent memory and context files (CLAUDE.md, AGENTS.md, .cursorrules, .cursor/rules/, ...).
+  entry: memsentry
+  language: python
+  args: [--fail-on, high]
+  # Same file set aisec-suite treats as agent context.
+  files: '(^|/)(CLAUDE\.md|AGENTS\.md|GEMINI\.md|\.cursorrules|\.windsurfrules|\.clinerules|copilot-instructions\.md)$|(^|/)\.cursor/rules/'

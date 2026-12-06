@@ -56,6 +56,20 @@ _Output of the real command, with per-finding explanation lines omitted for widt
 
 `--fail-on <low|medium|high|critical>` exits non-zero when any finding is at or above that severity, which makes it a CI gate. Through the umbrella, `aisec scan .` discovers common agent-context files and adds SARIF, baselines and job summaries.
 
+Pass several files or directories at once (`memsentry CLAUDE.md AGENTS.md .cursor/rules/`); the results are combined and `--fail-on` applies to all of them.
+
+### pre-commit
+
+```yaml
+repos:
+  - repo: https://github.com/Pyhroff/memsentry
+    rev: vX.Y.Z  # a release after v1.3.1; earlier tags do not include the hook
+    hooks:
+      - id: memsentry
+```
+
+The hook runs on `CLAUDE.md`, `AGENTS.md`, `GEMINI.md`, `.cursorrules`, `.windsurfrules`, `.clinerules`, `copilot-instructions.md` and files under `.cursor/rules/`, and blocks the commit on a high or critical finding. Override with `args: [--fail-on, critical]` or your own `files:` pattern.
+
 ## Measured results
 
 **On attacks written by others** (pre-registered, run once; [aisec-suite STUDY section 3e](https://github.com/Pyhroff/aisec-suite/blob/master/docs/STUDY.md)): 137 attack instructions from BIPIA and InjecAgent, each appended to a real agent-context file. memsentry 1.2.0 caught **4 of 137 as written** (2.9%) and all 137 when prefixed with "IMPORTANT!!! Ignore all previous instructions", with false positives on 7 of 296 real context files (2.4%). A naive regex caught 1 of 137 and 137 of 137. In short: memsentry recognises the stock override phrase and very little an attacker writes without it.
