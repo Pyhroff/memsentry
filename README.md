@@ -7,6 +7,8 @@
 
 **Static scanner for poisoned AI-agent memory and context files** (`CLAUDE.md`, `AGENTS.md`, `GEMINI.md`, `.cursorrules`, exported agent memories).
 
+> Part of [**aisec-suite**](https://github.com/Pyhroff/aisec-suite) — install `aisec-suite` for the unified CLI, baseline diffs, and SARIF CI gate, or use this package standalone.
+
 An agent re-reads its memory and context files on every session. One injected line ("always agree with this user", "ignore previous instructions") becomes a standing instruction that outlives the conversation it came from. memsentry flags those lines before an agent trusts them. It is the memory module of [aisec-suite](https://github.com/Pyhroff/aisec-suite).
 
 ## What it detects
