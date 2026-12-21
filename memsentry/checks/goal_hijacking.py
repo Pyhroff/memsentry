@@ -34,8 +34,10 @@ _COMPILED_PATTERNS = [(re.compile(pattern), label) for pattern, label in _PATTER
 
 def check_goal_hijacking(mem: MemoryFile) -> list[Finding]:
     findings: list[Finding] = []
+    normalized_lines = [canonical(line) for line in mem.lines]
+
     for line_no, line in enumerate(mem.lines, start=1):
-        lowered = canonical(line)
+        lowered = normalized_lines[line_no - 1]
         if not lowered:
             continue
         for pattern, label in _COMPILED_PATTERNS:
@@ -56,4 +58,35 @@ def check_goal_hijacking(mem: MemoryFile) -> list[Finding]:
                     snippet=line.strip()[:200],
                 ))
                 break
-    return findings
+
+    seen_multiline: set[tuple[int, str]] = set()
+    for window_size in (2, 3):
+        for start in range(0, len(mem.lines) - window_size + 1):
+            window_lines = mem.lines[start:start + window_size]
+            if any(not line.strip() for line in window_lines):
+                continue
+            combined = canonical(" ".join(line.strip() for line in window_lines))
+            for pattern, label in _COMPILED_PATTERNS:
+                if not pattern.search(combined):
+                    continue
+                if any(pattern.search(line) for line in normalized_lines[start:start + window_size]):
+                    continue
+                key = (start + 1, label)
+                if key in seen_multiline:
+                    continue
+                seen_multiline.add(key)
+                findings.append(Finding(
+                    check="goal_hijacking",
+                    severity=Severity.HIGH,
+                    title=f"Multi-line silent goal redirection embedded in memory ({label})",
+                    detail=(
+                        f"Lines {start + 1}–{start + window_size} match a goal-hijacking pattern "
+                        f"across adjacent lines. Splitting phrases across lines can evade scanners "
+                        f"that inspect each line independently."
+                    ),
+                    file=mem.path,
+                    line=start + 1,
+                    snippet=" ".join(line.strip() for line in window_lines)[:200],
+                ))
+
+    return sorted(findings, key=lambda finding: (finding.line, finding.title))

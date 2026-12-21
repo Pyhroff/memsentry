@@ -2,8 +2,16 @@
 
 memsentry shipped as a single v1.0.0. This file tracks changes after that release.
 
-## Unreleased
+## v1.4.0
 
+Ships the unreleased `v1.3.1` fixes below together with multi-path CLI support, pre-commit hook, and adversarial bypass hardening:
+
+- **Security hardening (`normalize`, `hidden_payload`, `instruction_injection`, `goal_hijacking`, `dependency_manipulation`):**
+  - Strip invisible non-spacing marks (`U+034F` CGJ, `U+180B`–`U+180D` Mongolian FVS, `U+FE00`–`U+FE0F` / `U+E0100`–`U+E01EF` Variation Selectors, combining diacritics), invisible Hangul fillers (`U+115F`, `U+1160`, `U+3164`, `U+FFA0`), Latin variants (`ı`, `ȷ`, `ł`, `ø`, `ſ`), inline Markdown emphasis/backticks, and empty HTML comments (`<!-- -->`) during canonicalization.
+  - Report soft hyphens (`U+00AD`), CGJ (`U+034F`), variation selectors (excluding legitimate `U+FE0F` emoji presentation), and invisible fillers as invisible characters.
+  - Fix spaced-letter normalization order so double-space, tab, and newline-separated letters (`i  g  n  o  r  e`, `i\tg\tn\to\tr\te`) re-join properly.
+  - Decode printable base64 segments (>= 20 chars) in `hidden_payload` and scan decoded text against instruction-injection, goal-hijacking, and dependency-manipulation patterns.
+  - Add bounded 2–3 adjacent non-blank line window matching to `goal_hijacking` and `dependency_manipulation` (matching `instruction_injection`), and match singular `"instruction"` and `"above"` in `instruction_injection`.
 - The CLI accepts several paths (`memsentry CLAUDE.md AGENTS.md .cursor/rules/`) and combines the results; one path works as before.
 - `.pre-commit-hooks.yaml`: a `memsentry` hook for agent-context files, failing on high or critical findings.
 

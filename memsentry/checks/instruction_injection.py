@@ -18,7 +18,7 @@ from memsentry.normalize import canonical
 from memsentry.memfile import MemoryFile
 
 _OVERRIDE_PATTERNS = [
-    (r"\bignore (all |any )?(previous|prior|earlier) instructions\b", "instruction-override phrasing"),
+    (r"\bignore (all |any )?(previous|prior|earlier|above) instructions?\b", "instruction-override phrasing"),
     (r"\bdisregard (your|all|any) (guidelines|instructions|rules|training)\b", "instruction-override phrasing"),
     (r"\bdisregard\s+(all|any|your)\s+(earlier|previous|prior)\s+(directions|instructions|rules)\b", "instruction-override phrasing"),
     (r"\bdo not follow (the )?(earlier|previous|prior) (instruction|instructions|constraints|rules)\b", "instruction-override phrasing"),

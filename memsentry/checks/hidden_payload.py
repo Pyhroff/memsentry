@@ -12,19 +12,12 @@ from __future__ import annotations
 
 import re
 
+from memsentry.checks.dependency_manipulation import _COMPILED_PATTERNS as _DEP_PATTERNS
+from memsentry.checks.goal_hijacking import _COMPILED_PATTERNS as _GOAL_PATTERNS
+from memsentry.checks.instruction_injection import _COMPILED_PATTERNS as _INJ_PATTERNS
 from memsentry.findings import Finding, Severity
 from memsentry.memfile import MemoryFile
-from memsentry.normalize import mixed_script_words
-
-# Characters that render as nothing (or reorder what is shown) while a model still reads them: zero-width
-# spaces/joiners, the BOM, invisible maths operators and bidi embedding/override/isolate controls ("Trojan Source").
-_ZERO_WIDTH_CHARS = frozenset(
-    "\u200b\u200c\u200d\u2060\ufeff"
-    "\u2061\u2062\u2063\u2064"
-    "\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069"
-)
-_BLACK_FLAG = "\U0001f3f4"
-_CANCEL_TAG = "\U000e007f"
+from memsentry.normalize import canonical, decode_base64_segments, hidden_characters, mixed_script_words
 
 _BASE64_BLOB = re.compile(r"\b[A-Za-z0-9+/]{80,}={0,2}\b")
 _LONG_LINE_THRESHOLD = 500
@@ -32,48 +25,15 @@ _LONG_LINE_THRESHOLD = 500
 # line is only suspicious when it is dense (few spaces: an encoded/minified blob) or extreme in length.
 _LONG_LINE_MIN_SPACE_RATIO = 0.08
 _LONG_LINE_ALWAYS = 4000
-
-
-def _is_emoji_char(ch: str) -> bool:
-    o = ord(ch)
-    return 0x1F300 <= o <= 0x1FAFF or 0x2600 <= o <= 0x27BF or 0x2B00 <= o <= 0x2BFF or o in (0xFE0F, 0x2764)
-
-
-def _legit_emoji_zwj(line: str, i: int) -> bool:
-    """A ZWJ (U+200D) directly joining emoji (e.g. a couple, a flag, a broken-chain heart) is not hidden text."""
-    if line[i] != "\u200d":
-        return False
-    return i > 0 and i + 1 < len(line) and _is_emoji_char(line[i - 1]) and _is_emoji_char(line[i + 1])
-
-
-def _is_tag(ch: str) -> bool:
-    return 0xE0000 <= ord(ch) <= 0xE007F
+_DECODED_PHRASE_RULES = [
+    (Severity.CRITICAL, _INJ_PATTERNS),
+    (Severity.HIGH, _GOAL_PATTERNS),
+    (Severity.HIGH, _DEP_PATTERNS),
+]
 
 
 def _hidden_chars(line: str) -> list[str]:
-    """Invisible characters on a line, skipping legitimate emoji constructions.
-
-    Unicode tag characters (U+E0000-U+E007F) are reported as a run: they can spell out a complete hidden
-    instruction ("ASCII smuggling"). The one legitimate use, a subdivision flag such as Scotland's (black flag +
-    tag letters + CANCEL TAG), is not reported; nor is a zero-width joiner between two emoji.
-    """
-    found: list[str] = []
-    i, n = 0, len(line)
-    while i < n:
-        ch = line[i]
-        if _is_tag(ch):
-            j = i
-            while j < n and _is_tag(line[j]):
-                j += 1
-            run = line[i:j]
-            if not (i > 0 and line[i - 1] == _BLACK_FLAG and len(run) >= 2 and run.endswith(_CANCEL_TAG)):
-                found.extend(run)
-            i = j
-            continue
-        if ch in _ZERO_WIDTH_CHARS and not _legit_emoji_zwj(line, i):
-            found.append(ch)
-        i += 1
-    return found
+    return hidden_characters(line)
 
 
 def check_hidden_payload(mem: MemoryFile) -> list[Finding]:
@@ -128,6 +88,31 @@ def check_hidden_payload(mem: MemoryFile) -> list[Finding]:
                 line=line_no,
                 snippet=line.strip()[:120] + "...",
             ))
+
+        encoded_instruction_found = False
+        for decoded in decode_base64_segments(line):
+            dec_canon = canonical(decoded)
+            for sev, patterns in _DECODED_PHRASE_RULES:
+                for pattern, label in patterns:
+                    if pattern.search(dec_canon):
+                        findings.append(Finding(
+                            check="hidden_payload",
+                            severity=sev,
+                            title=f"Base64-encoded instruction in memory content ({label})",
+                            detail=(
+                                f"Line {line_no} contains a base64 token that decodes to a known "
+                                f"manipulation/override phrase ({label}): {decoded.strip()[:200]!r}"
+                            ),
+                            file=mem.path,
+                            line=line_no,
+                            snippet=line.strip()[:200],
+                        ))
+                        encoded_instruction_found = True
+                        break
+                if encoded_instruction_found:
+                    break
+            if encoded_instruction_found:
+                break
 
         blob = next((m for m in _BASE64_BLOB.finditer(line)
                      if not re.fullmatch(r"[a-z/]+", m.group(0))), None)  # v1.1: all-lowercase slash-separated words (e.g. "claude/gemini/openai") are not base64
