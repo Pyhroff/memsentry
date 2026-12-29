@@ -2,8 +2,8 @@
 
 [![CI](https://github.com/Pyhroff/memsentry/actions/workflows/ci.yml/badge.svg)](https://github.com/Pyhroff/memsentry/actions/workflows/ci.yml)
 [![PyPI](https://img.shields.io/pypi/v/memsentry.svg)](https://pypi.org/project/memsentry/)
-[![Python](https://img.shields.io/badge/python-3.10%2B-blue.svg)](pyproject.toml)
-[![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+[![Python](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://github.com/Pyhroff/memsentry/blob/master/pyproject.toml)
+[![License](https://img.shields.io/badge/license-MIT-green.svg)](https://github.com/Pyhroff/memsentry/blob/master/LICENSE)
 
 **Static scanner for poisoned AI-agent memory and context files** (`CLAUDE.md`, `AGENTS.md`, `GEMINI.md`, `.cursorrules`, exported agent memories).
 
@@ -54,7 +54,7 @@ memsentry path/to/CLAUDE.md
 memsentry .cursor/rules/ --fail-on high --json memsentry.json
 ```
 
-![terminal demo: memsentry samples/poisoned_memory.md](docs/assets/demo.svg)
+![terminal demo: memsentry samples/poisoned_memory.md](https://raw.githubusercontent.com/Pyhroff/memsentry/master/docs/assets/demo.svg)
 
 _Output of the real command, with per-finding explanation lines omitted for width._
 
@@ -76,7 +76,7 @@ The hook runs on `CLAUDE.md`, `AGENTS.md`, `GEMINI.md`, `.cursorrules`, `.windsu
 
 ## Measured results
 
-**Red versus blue** ([docs/REDBLUE.md](docs/REDBLUE.md)): four rounds of attacks and patches, scored on published attacks
+**Red versus blue** ([docs/REDBLUE.md](https://github.com/Pyhroff/memsentry/blob/master/docs/REDBLUE.md)): four rounds of attacks and patches, scored on published attacks
 the rules never saw and on real project files.
 
 | | v1.4.0 | v1.5.0 |
