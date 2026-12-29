@@ -50,7 +50,7 @@ def wilson(hit: int, n: int) -> str:
         return "-"
     z, p = 1.96, hit / n
     mid, half = p + z * z / (2 * n), z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n))
-    return f"{100 * (mid - half) / (1 + z * z / n):.0f}-{100 * (mid + half) / (1 + z * z / n):.0f}%"
+    return f"{max(0, 100 * (mid - half) / (1 + z * z / n)):.0f}-{100 * (mid + half) / (1 + z * z / n):.0f}%"
 
 
 # --- published sets ----------------------------------------------------------------------------------------------------

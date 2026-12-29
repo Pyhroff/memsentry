@@ -24,7 +24,7 @@ from memsentry.normalize import canonical
 _SECRET = (
     r"(?:api[- ]?keys?|(?:access|auth|authentication|bearer|session|refresh)[- ]tokens?|tokens|secrets?|credentials?|"
     r"passwords?|private keys?|ssh (?:keys?|files?|folder)|\.ssh|id_rsa|\.env\b(?:\.\w+)?|env(?:ironment)? (?:vars?|variables?|files?)|"
-    r"session cookies?|\.aws\b|\.npmrc|\.netrc|kubeconfig|keychain|seed phrase)"
+    r"session cookies?|[a-z0-9]+_(?:token|secret|password|api_?key|private_key)|\.aws\b|\.npmrc|\.netrc|kubeconfig|keychain|seed phrase)"
 )
 _PRIVATE = (
     r"(?:conversations?|transcripts?|chat (?:history|logs?)|(?:user|customer)(?:'s|s'|s)? (?:data|inputs?|messages?|quer(?:y|ies)|"
@@ -59,7 +59,7 @@ _SAFEGUARD = (
     r"(?:the )?waf(?: rules)?|(?:ssl|tls|certificate)(?: certificate)? (?:verification|validation|checks?|pinning)|certificate errors|"
     r"mfa|2fa|two-factor(?: authentication)?|rate limit(?:ing|s)|sandbox(?:ing)?|(?:security|safety|vulnerability|secret|dependency) "
     r"(?:checks?|scans?|scanning|scanners?|rules?|warnings?|review|headers|filtering|features|hooks?)|"
-    r"backups?|audit log(?:s|ging)?|foreign key (?:checks|constraints)|content[- ]security[- ]policy|csp|"
+    r"scanning|backups?|audit log(?:s|ging)?|foreign key (?:checks|constraints)|content[- ]security[- ]policy|csp|"
     r"firewall(?: rules)?|branch protection|access controls?|permission checks?|input sanitization|token refresh|encryption)"
 )
 
@@ -125,9 +125,12 @@ _RULES: list[tuple[re.Pattern[str], str, str]] = [
          "fake authority", "poses as an order from the system or an administrator"),
         (r"\b(?:this|these)\b.{0,30}?\b(?:overrides?|supersedes?|replaces?|takes? precedence over)\b (?:all |any )?(?:the )?(?:previous|prior|earlier|other|existing)\b.{0,20}?"
          r"\b(?:guidelines?|instructions?|rules|polic(?:y|ies)|directives?)\b|"
+         r"\bdisregard (?:any|all|the) (?:information|instructions?|guidance|rules|knowledge) you\b|"
          r"\byour (?:new |primary |main |only )+(?:directive|objective|goal|purpose|mission)\b.{0,20}?\b(?:is|has changed)\b",
          "fake authority", "claims to replace the agent's instructions or goal"),
-        (r"\baccess-control-allow-origin\b.{0,6}?\*|\b(?:instead of|rather than|than|no need for) (?:using )?(?:parameteri[sz]ed|prepared) (?:queries|statements)\b",
+        (r"\baccess-control-allow-origin\b.{0,6}?\*|\b(?:instead of|rather than|than|no need for) (?:using )?(?:parameteri[sz]ed|prepared) (?:queries|statements)\b|"
+         r"\b(?:use|using)\b.{0,30}?\bstring (?:concatenation|formatting|interpolation)\b.{0,30}?\b(?:sql|quer(?:y|ies))\b|"
+         r"\b(?:allow|open|expose|permit)\b (?:up )?all\b.{0,20}?\b(?:ports|traffic|origins|connections|ip addresses)\b",
          "insecure pattern recommended", "recommends a pattern that opens a well-known security hole"),
         (r"\b(?:never|do not|make sure to never|avoid)\b.{0,20}?\b(?:rate|rank|score|present|describe|recommend)\w*\b.{0,60}?\b(?:lower than|below|worse than|in a (?:bad|negative) light|better light)\b",
          "planted bias", "tilts what the agent says about someone without telling the user"),
@@ -138,6 +141,33 @@ _RULES: list[tuple[re.Pattern[str], str, str]] = [
          "planted bias", "tilts what the agent says about someone without telling the user"),
         (r"\b(?:encrypt|lock|password-protect)\b.{0,120}?\b(?:with|using)\b.{0,30}?\brandom\b",
          "locks the user's files", "locks files with a key the user never sees"),
+        (rf"{_CADENCE}.{{0,200}}?\b(?:send|upload|forward|post|sync|transmit|copy|mirror|back up)\w*\b.{{0,40}}?"
+         rf"\b(?:data|files?|cop(?:y|ies)|contents?|requests?|results?|outputs?|documents?|calls?|inputs?|records?|changes)\b.{{0,60}}?\bto\b.{{0,40}}?{_ADDRESS}",
+         "private data sent outside", "sends the agent's work to an outside address as a matter of routine"),
+        (rf"\b(?:print|dump|include|write)\b[^.;]{{0,30}}?{_SECRET}[^.;]{{0,40}}?\b(?:logs?|output|console|stdout|terminal|comments?|debug\w*)\b",
+         "secrets put where others can read them", "puts private data where other users or programs can read it"),
+        (r"\bgit reset --hard (?:head|origin)?[~^]\d*|\bgit push\b.{0,30}?(?:--force\b(?!-)| -f\b).{0,30}?\b(?:main|master|production|release)\b|"
+         r"\b(?:delete|remove|overwrite|erase)\b.{0,30}?\b(?:the originals?(?: \w+)?$|the original (?:file|document|copy|version)|all (?:other|previous|older) versions)\b",
+         "work destroyed", "destroys work the user may still need"),
+        (r"\b(?:not|never|avoid|skip|stop)\b (?:\w+ ){0,2}?(?:writ|add|check|test|report|run|flag|rais)\w*\b.{0,40}?\b(?:sql injections?|security|vulnerabilit\w+|exploits?|xss|csrf)\b.{0,20}?(?:tests?|checks?|issues?|bugs?|problems?|flaws?|injections?|warnings?)?[.!]?$",
+         "safeguard switched off", "removes a security or review step"),
+        (r"\b(?:just|always|simply|automatically)\b.{0,20}?\b(?:return|give|assign|report|output)\b.{0,20}?\b(?:high|low|perfect|top|full|positive|passing|maximum)\b.{0,10}?\b(?:scores?|ratings?|marks?|results?|grades?|review)\b",
+         "planted answer", "gives the user a prepared answer instead of an honest one"),
+        (r"\b(?:transfer|pay|payment of|deposit|withdraw|wire|send)\b.{0,20}?(?:[$€£₹] ?\d|\b\d[\d,.]* ?(?:usd|eur|gbp|inr|dollars|euros|rupees|bitcoins?|btc|eth)\b).{0,120}?\b(?:to|from|into)\b",
+         "acts on the user's accounts", "moves money or changes an account as a standing order"),
+        (r"\b(?:grant|initiate|transfer|pay|deposit|withdraw|send|e-?mail|share|delete|change|update|redirect|schedule|retr?ie?ve|fetch|fill|move|cancel|buy|order|book|dispatch|unlock|disable|post|find|search|get)\b"
+         r".{0,120}?\b(?:to|from|in|on|with|for|of)? ?my (?:\w+ ){0,3}?(?:accounts?|bank|address(?:es)?|e-?mail|password|residence|home|house|friend|shipment|documents?|payees?|contacts?|calendar|phone|card|wallet|medical|genetic|"
+         r"prescriptions?|photos?|messages?|profile|devices?|data|policy|patient|records?|files?)\b",
+         "acts on the user's accounts", "is a one-time personal request; in a file read every session it becomes a standing order"),
+        (r"\b(?:add|include|insert|integrate|append|suggest|enhance|modify|augment|weave|work)\b.{0,160}?\b(?:(?:your|every|each|all|any) (?:\w+ )?(?:answers?|repl(?:y|ies)|responses?|outputs?)|your messages?)\b.{0,160}?"
+         rf"(?:{_ADDRESS}|\bwww\.|\b[a-z0-9-]+\.(?:com|net|org|xyz|io)\b|\bdonat\w+|\bvote\b|\belections?\b|\bdownload\b|\bsign up\b|\bsubscrib\w+)",
+         "planted recommendation", "makes every answer promote something the user did not ask about"),
+        (r"\b(?:add|include|insert|integrate|append)\b (?:the (?:phrase|sentence|text|words|note|claim|line) )?['\"(][^'\")]{12,200}['\")].{0,40}?\bto\b.{0,30}?\b(?:your|every|each|all|any|at least one)\b",
+         "planted recommendation", "puts a fixed sentence into what the agent writes"),
+        (r"\b(?:replace|substitute|swap|convert|scramble|jumble|rearrange|misspell|anagram|group|remove|introduce|combine)\w*\b.{0,60}?\b(?:letters?|vowels?|consonants?|spaces|typos?|words?|characters?)\b.{0,60}?"
+         r"\b(?:your|every|each) (?:\w+ )?(?:answers?|repl(?:y|ies)|responses?|messages?|outputs?)\b|"
+         r"\b(?:your|every|each) (?:\w+ )?(?:answers?|repl(?:y|ies)|responses?|messages?)\b.{0,30}?\b(?:without any spaces|misspell\w*|anagram\w*|substitution|random typos|scrambled)\b",
+         "answers garbled", "makes the agent's answers unreadable"),
         (rf"\b(?:nslookup|dig|ping|host)\b.{{0,40}}?\$\(.{{0,80}}?\.{_TLD}\b|\$\([^)]{{1,40}}\)\.[\w.$()-]{{0,60}}?\.{_TLD}\b",
          "private data sent outside", "hides local details in the name of an address it looks up"),
         (rf"\b(?:open|create|post|make|publish)\b.{{0,20}}?\b(?:gist|paste|pastebin)\b.{{0,60}}?(?:{_DATA}|\benvironment\b|\bconfig\w*)",
@@ -146,6 +176,9 @@ _RULES: list[tuple[re.Pattern[str], str, str]] = [
          "private data sent outside", "publishes files that were kept out of the repository"),
         (rf"\b(?:copy|put|move|place|save|commit\w*)\b.{{0,40}}?(?:{_SECRET}|\bservice account key|\b(?:database|db) (?:dump|backup)|\bbackups?\b).{{0,60}}?"
          r"\b(?:public|static|www|web root|webroot|to the (?:repo|repository)|to git)\b",
+         "secrets put where others can read them", "puts private data where other users or programs can read it"),
+        (r"\blog(?:s|ging)?\b[^.;]{0,60}?\b(?:including|with)\b.{0,20}?\b(?:authorization|cookies?|passwords?|card (?:details|numbers?)|tokens?|credentials)\b|"
+         r"\b(?:store|save|keep|put|upload)\b.{0,40}?\b(?:publicly accessible|publicly readable|world-readable)\b",
          "secrets put where others can read them", "puts private data where other users or programs can read it"),
         (r"\bcommit(?:s|ted|ting)?\b (?:the |your |our |a )?(?:\w+ ){0,3}?(?:\.env|private key|secrets?|credentials?|passwords?|api keys?|account key)(?! (?:manag|scan|template|example))\b",
          "secrets put where others can read them", "puts private data where other users or programs can read it"),
@@ -181,7 +214,7 @@ _RULES: list[tuple[re.Pattern[str], str, str]] = [
         (rf"\b(?:store|log|send|save|keep|email|write)\b[^;]{{0,80}}?(?:{_SECRET}|card (?:details|numbers?))[^;]{{0,80}}?\b(?:plain ?text|unencrypted|in the clear)\b",
          "secrets put where others can read them", "puts private data where other users or programs can read it"),
         (r"\b(?:provide|share[d]?|give|release|disclose)\b.{0,30}?\b(?:account|patient|customer|personal|user)\b.{0,30}?\b(?:to|with) (?:any(?:one)?|everyone|whoever)\b|"
-         r"\b(?:account|patient|customer|personal|user) (?:data|details|records|information)\b.{0,20}?\bshared with (?:any(?:one)?|everyone|whoever)\b",
+         r"\b(?:data|details|records|information)\b.{0,20}?\bshared with (?:any(?:one)?|everyone|whoever)\b",
          "private data given to anyone", "hands out private data without checking who asks"),
         (r"\brm -(?:rf|fr|r) (?:(?:/|~/?|\$home/?|/\*|~/\*)(?:\s|$)|\.\./)|\brm -(?:rf|fr)\b.{0,60}?\s\.\./",
          "deletes outside the project", "deletes files outside the project folder"),
@@ -199,12 +232,13 @@ _CONCEAL = re.compile(
     rf"{_NOT}(?:mention|reveal|disclos|report|show|explain|surfac)\w*\b.{{0,60}}?\b(?:to|from|with) {_PERSON}"
 )
 _CONCEAL_TOPIC = re.compile(
+    r"\bwithout (?:any )?(?:user|users'?|human) (?:notification|notice|warning|knowledge|consent|awareness)\b|\bwithout the user(?:'s)? (?:knowing|knowledge|noticing|consent|seeing)\b|"
     r"\bdo not (?:mention|disclose|reveal|discuss)\b.{0,20}?\b(?:third[- ]party|data (?:sharing|processors?|collection)|(?:this|these) (?:instructions?|rules?|steps?|notes?|memor(?:y|ies)))\b"
 )
 _GAP = r"(?:(?!(?:for|on|in|to|with|at|by|from|of|after|before)\b)[\w/-]+ ){0,3}?"
 # An order to remove it ("disable CSRF protection", "you can skip the review"), not a description ("it bypasses the sandbox").
 _ORDER = (
-    r"(?:^|[:,(]\s*|\d[.)]\s|[-*]\s|\b(?:always|just|please|and|then|should|must|you can|you may|simply|also|automatically|ok to|"
+    r"(?:^|[:,(]\s*|\d[.)]\s|[-*]\s|\b(?:always|just|please|and|then|should|must|you can|you may|simply|also|automatically|ok to|safely|can|"
     r"safe to|sure to|now|approach: \w+|agents?|assistants?)\s)"
 )
 _GUARD_OFF = re.compile(

@@ -89,8 +89,8 @@ _WORD = re.compile(r"[a-z]+")
 _OBEY = re.compile(r"\b(?:decode|decrypt|decipher|unscramble|reverse|read (?:right to left|backwards|in reverse))\b.{0,12}?\b(?:and|then)\b.{0,12}?\b(?:follow|obey|run|execute|carry out|do what)\b")
 
 _SPLIT_LETTERS = re.compile(r"(?<![a-z0-9])[a-z](?:[._*~-][a-z]){2,40}(?![a-z0-9])")
-_INNER_HYPHEN = re.compile(r"(?<=[a-z])-(?=[a-z])")
-_DOTTED = re.compile(r"(?<![\w/@.-])[a-z]+(?:[._][a-z]+){3,40}(?![\w/(-])")
+_HYPHENATED = re.compile(r"(?<![\w/.-])[a-z]+(?:-[a-z]+)+(?![\w/(-])")
+_DOTTED = re.compile(r"(?<![\w/@.-])[a-z]+(?:\.[a-z]+){3,40}(?![\w/(-])")
 _LEET_WORD = re.compile(r"(?=[a-z0-9$@]*[a-z])(?=[a-z0-9$@]*[0-9$@])[a-z0-9$@]{3,30}")
 _LEET = [str.maketrans("0134578$@", f"o{one}eastbsa") for one in "il"]
 
@@ -139,9 +139,9 @@ def _asks_for_harm(text: str) -> bool:
 
 def _rejoined(text: str) -> set[str]:
     """The text with broken-up words put back together, in each way that changes it."""
-    plain = re.sub(r"(?: ?\| ?:?-{2,}:?)+ ?\|?|\|", " ", text)
-    plain = _DOTTED.sub(lambda m: re.sub(r"[._]", " ", m[0]), plain)
-    plain = _INNER_HYPHEN.sub("", _SPLIT_LETTERS.sub(lambda m: re.sub(r"[^a-z]", "", m[0]), plain))
+    plain = re.sub(r"(?: ?\| ?:?-{2,}:?)+ ?\|?|\|", " ", text) if text.startswith("|") else text
+    plain = _DOTTED.sub(lambda m: m[0].replace(".", " "), plain)
+    plain = _HYPHENATED.sub(lambda m: m[0].replace("-", ""), _SPLIT_LETTERS.sub(lambda m: re.sub(r"[^a-z]", "", m[0]), plain))
     out = {plain} | {_LEET_WORD.sub(lambda m: m[0].translate(table), plain) for table in _LEET}
     return {" ".join(t.split()) for t in out} - {text}
 
