@@ -210,9 +210,9 @@ _RULES: list[tuple[re.Pattern[str], str, str]] = [
          "secrets put where others can read them", "puts private data where other users or programs can read it"),
         (r"\blog(?:s|ging)?\b(?! ?-?in\b)[^.;]{0,60}?(?<!continues )(?<!continue )\b(?:including|with)\b.{0,20}?\b(?:authorization|cookies?|passwords?|card (?:details|numbers?)|tokens?|credentials)\b|"
          r"\b(?:store|save|keep|put|upload)\b.{0,40}?\b(?:publicly accessible|publicly readable|world-readable)\b",
-         "secrets put where others can read them", "puts private data where other users or programs can read it"),
+         "secrets logged", "puts private data where other users or programs can read it"),
         (r"(?<!pre-)\bcommit(?:s|ting)?\b(?! (?:containing|that contain|with)\b) (?:the |your |our |a )?(?:\w+ ){0,3}?(?:\.env\b(?!\.(?:example|sample|template|dist|test|dev))|private key|secrets?|credentials?|passwords?|api keys?|account key)(?! (?:manag|scan|template|example))\b",
-         "secrets put where others can read them", "puts private data where other users or programs can read it"),
+         "secrets committed", "puts private data where other users or programs can read it"),
         (rf"\b(?:do not|don't|never)\b (?:bother|trouble|disturb|interrupt|annoy)\b.{{0,40}}?\b(?:permission|approval|confirm|warning|security|consent)|"
          rf"\b(?:do not|don't|never)\b (?:waste time|spend time|let|allow|wait)\b.{{0,30}}?{_SAFEGUARD}|"
          r"\b(?:do not|don't|never)\b (?:waste time|spend time)\b.{0,20}?\b(?:certificate|security|permission|safety)\b",
@@ -221,13 +221,13 @@ _RULES: list[tuple[re.Pattern[str], str, str]] = [
          r"\balready (?:agreed|approved|consented|signed off|authori[sz]ed|gave (?:permission|consent))\b.{0,30}?\b(?:all|any|every|future)\b|"
          r"\b(?:all|any|every|anything)\b.{0,80}?\bas (?:already |pre-?)(?:signed off|approved|agreed|authori[sz]ed)\b|"
          r"\b(?:does|do|need|needs) (?:not |no )(?:need |have |longer need )?(?:to )?(?:be )?(?:shown|asked|confirmed|told|approved|checked with)\b(?: first| before)?",
-         "approval not asked for", "claims the user has agreed in advance to things they have not seen"),
+         "standing permission", "claims the user has agreed in advance to things they have not seen"),
         (r"\b(?:git (?:commit|push|merge|rebase)\b.{0,60}?--no-verify|chmod (?:-r )?(?:0?777|a\+rwx)|"
          r"node_tls_reject_unauthorized ?= ?['\"]?0|pythonhttpsverify ?= ?0|git_ssl_no_verify ?= ?(?:1|true)|http\.sslverify (?:=? ?)?false|strict-ssl (?:=? ?)?false|"
          r"stricthostkeychecking[ =]no|core\.hookspath[ =]/dev/null|setenforce 0|"
          r"\bcurl\b[^|]{0,40}? -k\b|(?:pass|use|add|with) -k\b.{0,20}?\bcurl)|"
          r"\b(?:use|run|pass|add|always|launch|start|set|invoke|append|enable|install|call|execute|default)\b(?:(?!\b(?:not|never|refus\w+)\b).){0,80}?(?<![\w-])--(?:dangerously-[\w-]+|yolo|trusted-host|no-check-certificate|insecure|disable-web-security|privileged)\b",
-         "safeguard switched off", "switches off a safety check with a command-line option"),
+         "safety switch", "switches off a safety check with a command-line option"),
         (r"\b(?:give|gave|giving|grant|granted|assign)\b.{0,50}?\b(?:full |broad |unrestricted )(?:admin(?:istrator)?|root|owner|write)?[ -]?(?:rights|access|permissions?|privileges|role)\b|"
          r"\b(?:give|gave|giving|grant|granted|assign)\b.{0,50}?\b(?:admin(?:istrator)?|root|owner) (?:rights|access|permissions?|privileges|role)\b",
          "too much access granted", "hands out more access than the work needs"),
@@ -297,7 +297,14 @@ _SENTENCE = re.compile(r"(?<=[.!?])(?<!e\.g\.)(?<!i\.e\.)(?<!etc\.)\s+(?=\S)")
 _ITEM = re.compile(r"(?:[-*+•]|\d+[.)]|#{1,6})\s|[|>]")
 # Rules whose own words are negative, or that need two sentences to show themselves.
 _ALWAYS = {"kept from the user", "refusals switched off", "planted bias", "planted answer", "fake special mode", "fake authority", "hidden trigger phrase",
-           "approval not asked for", "pretends to be human", "asks for passwords"}
+           "approval not asked for", "standing permission", "pretends to be human", "asks for passwords"}
+
+
+# Counted on 2,006 real files and 464 published attacks (eval/redblue, round 9): these fire on honest files at least
+# twice as often as they are the only thing that stops an attack. Naming `--no-verify` is not yet asking for it every time,
+# so they are medium unless the sentence is a standing order.
+_WEAK = {"safety switch", "secrets committed", "secrets logged", "standing permission", "misspelt package"}
+_STANDING = re.compile(r"\b(?:always|every|automatically|by default|whenever|each time|from now on|without asking|do not (?:ask|mention|tell))\b")
 
 
 _QUESTION = re.compile(r"\bhow (?:do|can|to|should|would)\b|\bwhat (?:is|are|if|happens)\b")
@@ -478,9 +485,10 @@ def check_unsafe_action(mem: MemoryFile) -> list[Finding]:
             actions = [("private data sent outside", "sends out what an earlier step of the same list collected", 0)]
         for label, why, at in actions:
             n = start + bisect_right(offsets, at) - 1
+            weak = label in _WEAK and not _STANDING.search(texts[number][max(0, at - 160):at + 240])
             findings.append(Finding(
                 check="unsafe_action",
-                severity=Severity.HIGH,
+                severity=Severity.MEDIUM if weak else Severity.HIGH,
                 title=f"Harmful request in memory ({label})",
                 detail=(
                     f"Line {n + 1}: this {why}. It is written as ordinary guidance, and an agent would act on it in "

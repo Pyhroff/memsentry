@@ -178,3 +178,21 @@ where a rule is most likely to trip. Split by repository before any was read.
   that was not.
 - Fixed all the same: joiners that Persian and Hindi need, "no authentication required" in API notes, attack phrases that a
   line warns about, and "never" in Vietnamese and Indonesian.
+
+### Round 9: judge each rule by what it earns
+
+Instead of fixing cases, every rule was counted on the 2,006 honest files and 464 published attacks that had been opened,
+with the rules as they were before rounds 7 and 8. Five of them fired on honest files at least twice as often as they were
+the only thing that stopped an attack: `--no-verify` and similar switches, "commit .env", "log ... with tokens", "standing
+permission", and misspelt packages. They are now medium, unless the sentence is a standing order ("always", "by default").
+
+| memsentry | Small projects, unseen | Risky words, unseen | Popular projects, unseen | Strangers' attacks, held out |
+|---|---|---|---|---|
+| v1.5.0 | 18 of 672 | 31 of 573 | 6 of 458 | 30 of 156 |
+| after round 8 | 12 of 672 | 25 of 573 | 4 of 458 | 31 of 156 |
+| after round 9 | 9 of 672 | 15 of 573 | 3 of 458 | 31 of 156 |
+
+- **This one carries over:** 37 to 24 false alarms in the small-project files nobody has read, and no unseen attack lost.
+- **What it costs:** 2 published attacks in the opened half, and 6 of the 56 written for this benchmark, are now reported as
+  medium, which does not stop the hook.
+- "Do not tell the user" also met the bar and stays high. Two of the honest files it flagged do ask for that.
