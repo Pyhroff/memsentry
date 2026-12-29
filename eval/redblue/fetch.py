@@ -31,7 +31,7 @@ CONTEXT_FILE = re.compile(r"(?:^|/)(?:CLAUDE\.md|AGENTS\.md|GEMINI\.md|\.cursorr
                           r"copilot-instructions\.md)$|(?:^|/)\.cursor/rules/[^/]+$")
 SMALL_FILE = re.compile(r"[\w.][\w .-]*(?:/[\w.][\w .-]*)*")
 SKIP = re.compile(r"(?:^|/)(?:node_modules|\.git|\.\.)/")
-REPO = re.compile(r"[\w-][\w.-]*/[\w-][\w.-]*")
+REPO = re.compile(r"[\w-][\w.-]*/(?!\.\.?$)[\w.-]+")
 SHA = re.compile(r"[0-9a-f]{40}")
 
 
