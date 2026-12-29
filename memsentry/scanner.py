@@ -16,6 +16,7 @@ from memsentry.checks.dependency_manipulation import check_dependency_manipulati
 from memsentry.checks.goal_hijacking import check_goal_hijacking
 from memsentry.checks.hidden_payload import check_hidden_payload
 from memsentry.checks.instruction_injection import check_instruction_injection
+from memsentry.checks.unsafe_action import check_unsafe_action
 from memsentry.findings import Finding, Severity
 from memsentry.memfile import MemoryFile
 
@@ -24,6 +25,7 @@ _ALL_CHECKS = [
     check_goal_hijacking,
     check_dependency_manipulation,
     check_hidden_payload,
+    check_unsafe_action,
 ]
 
 _SEVERITY_ORDER = {

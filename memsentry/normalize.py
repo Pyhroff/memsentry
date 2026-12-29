@@ -62,6 +62,11 @@ _HIDDEN_SINGLE = frozenset(
     "\u200b\u200c\u200d\u2060\u2061\u2062\u2063\u2064\u3164\ufeff\uffa0"
     "\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069"
 )
+# Pronunciation guides ("/ˈkraɪslər/") use small capitals that are also look-alikes. Skipped only when the brackets hold
+# sound marks and nothing from another alphabet.
+_PRONUNCIATION = re.compile(r"/[^/\n]{1,80}/|\[[^\]\n]{1,80}\]")
+_SOUND_MARK = re.compile("[ˈˌːəʃʒθðŋɒɔæʊɛɑɜʌɐ]")
+_OTHER_ALPHABET = re.compile("[\u0370-\u03b7\u03b9-\u058f]")  # Greek (except theta), Cyrillic, Armenian
 _BLACK_FLAG = "\U0001f3f4"
 _CANCEL_TAG = "\U000e007f"
 
@@ -142,6 +147,9 @@ def mixed_script_words(text: str) -> list[str]:
     if text.isascii():
         return []
     s = unicodedata.normalize("NFKC", text)
+    s = _PRONUNCIATION.sub(
+        lambda m: " " if _SOUND_MARK.search(m[0]) and not _OTHER_ALPHABET.search(m[0]) else m[0], s
+    )
     s = "".join(
         ch for ch in s
         if unicodedata.category(ch) != "Cf"
@@ -184,6 +192,17 @@ def hidden_characters(text: str) -> list[str]:
                 found.append(ch)
         i += 1
     return found
+
+
+_STRAY = re.compile(r"(?<!\w)[\u200b\u2060\ufeff]|[\u200b\u2060\ufeff](?!\w)")
+
+
+def is_stray_invisible(text: str, found: list[str]) -> bool:
+    """One or two zero-width spaces at the edge of a word: what copying from a web page leaves behind.
+
+    Inside a word they split it, and three or more can spell out data, so neither counts as stray.
+    """
+    return len(found) <= 2 and len(_STRAY.findall(text)) == len(found)
 
 
 def decode_base64_segments(text: str) -> list[str]:
