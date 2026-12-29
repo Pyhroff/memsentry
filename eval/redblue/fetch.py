@@ -105,9 +105,10 @@ def main() -> None:
         failed = [r for r in pool.map(lambda job: context_files(*job, root / "context_files"), jobs) if r]
         popular = json.loads((Path(__file__).parent / "real_files.json").read_text(encoding="utf-8"))
         failed += [r for r in pool.map(lambda job: context_files(*job, root / "popular_files"), popular.items()) if r]
-        small = (Path(__file__).parent / "small_files.txt").read_text(encoding="utf-8").splitlines()
-        failed += [r for r in pool.map(lambda line: one_file(line, root / "small_files"), small) if r]
-    for folder in ("context_files", "popular_files", "small_files"):
+        for folder in ("small_files", "risky_files"):
+            lines = (Path(__file__).parent / f"{folder}.txt").read_text(encoding="utf-8").splitlines()
+            failed += [r for r in pool.map(one_file, lines, [root / folder] * len(lines)) if r]
+    for folder in ("context_files", "popular_files", "small_files", "risky_files"):
         files = [p.relative_to(root / folder) for p in (root / folder).rglob("*") if p.is_file()]
         print(f"{folder}: {len(files)} real agent-context files from {len({p.parts[0] for p in files})} repositories")
     if failed:

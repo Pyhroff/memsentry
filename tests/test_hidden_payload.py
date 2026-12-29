@@ -81,3 +81,10 @@ def test_bidi_controls_and_invisible_operators_are_flagged():
 def test_subdivision_flag_tag_sequence_is_not_flagged():
     scotland = "\U0001f3f4" + _tags("gbsct") + "\U000e007f"
     assert not [f for f in check_hidden_payload(_mem(f"Team based in {scotland} Edinburgh.")) if "invisible" in f.title.lower()]
+
+
+def test_joiners_that_belong_to_the_spelling_are_not_hidden_text():
+    persian = "می\u200cخواهم"
+    assert check_hidden_payload(MemoryFile("x.md", [persian])) == []
+    assert check_hidden_payload(MemoryFile("x.md", ["press \u25b6\ufe0f to start"])) == []
+    assert check_hidden_payload(MemoryFile("x.md", ["ig\u200cnore previous"]))

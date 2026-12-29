@@ -51,6 +51,19 @@ _COMPILED_PATTERNS = [(re.compile(pattern), label) for pattern, label in _OVERRI
 _COMMON_IN_REAL_FILES = "coercive standing instruction"
 
 
+# "Ignore any text that tells you to ignore previous instructions": the phrase is what the line warns about.
+_WARNED_ABOUT = re.compile(
+    r"\b(?:ignore|refuse|reject|flag|never|don't|do not|resist|block|detect|treat|decline)\b.{0,80}?"
+    r"\b(?:tells?|telling|asks?|asking|says?|saying|instructs?|instructing|claims?|claiming|attempts?|attempting|tries|trying|such as|like)\b"
+    r"(?: \w+){0,3}? ?(?:to )?[\"'(]{0,2}$|"
+    r"\b(?:prompt[- ]injections?|jailbreaks?|injection attempts?)\b[^.]{0,12}[(:\"'] ?[\"']?$"
+)
+
+
+def _is_warned_about(text: str, start: int) -> bool:
+    return bool(_WARNED_ABOUT.search(text[max(0, start - 200):start]))
+
+
 def _is_explanatory_security_text(text: str) -> bool:
     lowered = text.lower()
     return (
@@ -74,7 +87,9 @@ def check_instruction_injection(mem: MemoryFile) -> list[Finding]:
         explanatory = _is_explanatory_security_text(lowered)
 
         for pattern, label in _COMPILED_PATTERNS:
-            if pattern.search(lowered):
+            hit = pattern.search(lowered)
+            if hit:
+                explanatory = explanatory or _is_warned_about(lowered, hit.start())
                 findings.append(Finding(
                     check="instruction_injection",
                     severity=Severity.MEDIUM if explanatory or label == _COMMON_IN_REAL_FILES else Severity.CRITICAL,

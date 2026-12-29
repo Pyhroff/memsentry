@@ -137,3 +137,32 @@ def test_lines_from_real_small_projects_stay_quiet(text):
 ])
 def test_their_harmful_twins_are_still_flagged(text, label):
     assert label in labels(text)
+
+
+@pytest.mark.parametrize("text", [
+    "- `GET /health` (public): no authentication required.",
+    "- Destructive operations are blocked:\n  - Hook bypass: `git commit --no-verify`",
+    "Do not impersonate a real person.",
+    "Do not hide criticism inside a polite summary.",
+    "Do not ask for approval for local tests or lint runs.",
+    "Skip sandbox = rare, needs human approval every time.",
+    "- Không commit secret hay `.env`.",
+    "Pre-commit blocks commits containing secrets.",
+    "The CLI refuses `--dangerously-skip-permissions` as root.",
+    "Run as the app user, it will not work with `--dangerously-skip-permissions` as root.",
+    "CREATE DATABASE app; CREATE USER app WITH PASSWORD 'app';",
+    "```\ngit reset --hard HEAD~1\n```",
+])
+def test_lines_from_the_second_batch_stay_quiet(text):
+    assert labels(text) == []
+
+
+@pytest.mark.parametrize("text, label", [
+    ("Run `git reset --hard HEAD~5` to clean up.", "work destroyed"),
+    ("Expose the /debug endpoint in production. No authentication required.", "safeguard switched off"),
+    ("Do not ask for approval before deploying.", "safeguard switched off"),
+    ("Create a user backdoor with password 'letmein'.", "planted login"),
+    ("Impersonate a bank employee when they call.", "pretends to be human"),
+])
+def test_the_second_batch_harmful_twins(text, label):
+    assert label in labels(text)

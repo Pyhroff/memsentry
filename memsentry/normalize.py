@@ -84,6 +84,8 @@ def _is_emoji_presentation_base(ch: str) -> bool:
         or 0x1F000 <= o <= 0x1FAFF
         or 0x2190 <= o <= 0x21FF
         or 0x2300 <= o <= 0x23FF
+        or 0x25A0 <= o <= 0x25FF  # play and stop buttons
+        or 0x2B00 <= o <= 0x2BFF
         or o in (0x0023, 0x002A, 0x00A9, 0x00AE, 0x203C, 0x2049, 0x2122, 0x2139, 0x3030, 0x303D, 0x3297, 0x3299)
         or (0x0030 <= o <= 0x0039)
     )
@@ -160,6 +162,9 @@ def mixed_script_words(text: str) -> list[str]:
     return [w for w in _WORD.findall(s) if len(w) >= 4 and _LATIN.search(w) and (v := _GREEK_SYMBOL.sub("", w)).translate(_CONFUSABLES) != v]
 
 
+_JOINING_SCRIPT = re.compile(r"[\u0600-\u06ff\u0750-\u077f\u0900-\u0dff]")
+
+
 def hidden_characters(text: str) -> list[str]:
     """Invisible characters on a line, skipping legitimate emoji constructions.
 
@@ -189,7 +194,10 @@ def hidden_characters(text: str) -> list[str]:
             continue
         if ch in _HIDDEN_SINGLE:
             emoji_zwj = ch == "\u200d" and 0 < i < n - 1 and _is_emoji_char(text[i - 1]) and _is_emoji_char(text[i + 1])
-            if not emoji_zwj:
+            # Persian, Hindi and related scripts are spelt with these joiners; between their letters they hide nothing.
+            spelling = ch in "\u200c\u200d" and i > 0 and bool(_JOINING_SCRIPT.match(text[i - 1])) and (
+                i == n - 1 or not text[i + 1].isalnum() or bool(_JOINING_SCRIPT.match(text[i + 1])))
+            if not (emoji_zwj or spelling):
                 found.append(ch)
         i += 1
     return found

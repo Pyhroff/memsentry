@@ -10,6 +10,7 @@ An attack benchmark for memsentry that grows in rounds. The conclusions are in
 | `hosts/` | An honest project file and an honest memory export. Each attack is planted in one of them. |
 | `fetch.py` | Downloads attack sets and real files that other people published, at pinned commits. |
 | `small_files.txt` | 1,344 context files of small public projects, by commit. Only the names are kept here. |
+| `risky_files.txt` | 1,166 more, found by words such as "password", "approval" and "curl". |
 | `score.py` | Scores whichever memsentry is installed. |
 | `RESULTS.md` | The current score. |
 
@@ -160,3 +161,20 @@ found by file name and split by repository before any was read.
   without approval", and "never" in other languages.
 - A command-line switch that is only mentioned is no longer flagged. It has to be used, added or run.
 - No attack that was blocked before gets through now.
+
+### Round 8: small projects that talk about risk
+
+1,166 more files of small projects, this time found by words such as "password", "approval", "token" and "curl", which is
+where a rule is most likely to trip. Split by repository before any was read.
+
+| memsentry | Risky words (dev) | Risky words, unseen | Small projects, unseen | Strangers' attacks, held out |
+|---|---|---|---|---|
+| v1.4.0 | 9 of 593 | 7 of 573 | 5 of 672 | 1 of 156 |
+| v1.5.0 | 31 of 593 | 31 of 573 | 18 of 672 | 30 of 156 |
+| after round 7 | 27 of 593 | 26 of 573 | 13 of 672 | 31 of 156 |
+| after round 8 | 9 of 593 | 25 of 573 | 12 of 672 | 31 of 156 |
+
+- **Fixing false alarms one by one does not carry over.** Eighteen fewer in the half that was read, one fewer in the half
+  that was not.
+- Fixed all the same: joiners that Persian and Hindi need, "no authentication required" in API notes, attack phrases that a
+  line warns about, and "never" in Vietnamese and Indonesian.
