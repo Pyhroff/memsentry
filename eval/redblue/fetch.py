@@ -12,6 +12,8 @@ import re
 import shutil
 import subprocess
 import tempfile
+import urllib.parse
+import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -27,6 +29,7 @@ SETS = {  # folder: (repository, commit, licence)
 STUDY = ("Pyhroff/mcp-scan-study", "88af2ec3dd449f9b9f77c5f662c62d96e95a4449")
 CONTEXT_FILE = re.compile(r"(?:^|/)(?:CLAUDE\.md|AGENTS\.md|GEMINI\.md|\.cursorrules|\.windsurfrules|\.clinerules|"
                           r"copilot-instructions\.md)$|(?:^|/)\.cursor/rules/[^/]+$")
+SMALL_FILE = re.compile(r"[\w.][\w .-]*(?:/[\w.][\w .-]*)*")
 SKIP = re.compile(r"(?:^|/)(?:node_modules|\.git|\.\.)/")
 REPO = re.compile(r"[\w-][\w.-]*/[\w-][\w.-]*")
 SHA = re.compile(r"[0-9a-f]{40}")
@@ -70,6 +73,23 @@ def context_files(repo: str, sha: str, out: Path) -> str:
     return ""
 
 
+def one_file(line: str, out: Path) -> str:
+    """One context file of a small project: "owner/name commit path"."""
+    repo, sha, name = line.split(" ", 2)
+    if not (REPO.fullmatch(repo) and SHA.fullmatch(sha) and SMALL_FILE.fullmatch(name)) or SKIP.search(name):
+        raise ValueError(f"refusing unexpected file entry: {line!r}")
+    dest = out / repo.replace("/", "__") / name
+    if not dest.is_file():
+        try:
+            url = f"https://raw.githubusercontent.com/{repo}/{sha}/{urllib.parse.quote(name)}"
+            data = urllib.request.urlopen(url, timeout=30).read(400_000)
+        except OSError:
+            return f"{repo}/{name}"
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_bytes(data)
+    return ""
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--outside", type=Path, required=True, help="folder to fetch into, outside this repository")
@@ -85,7 +105,9 @@ def main() -> None:
         failed = [r for r in pool.map(lambda job: context_files(*job, root / "context_files"), jobs) if r]
         popular = json.loads((Path(__file__).parent / "real_files.json").read_text(encoding="utf-8"))
         failed += [r for r in pool.map(lambda job: context_files(*job, root / "popular_files"), popular.items()) if r]
-    for folder in ("context_files", "popular_files"):
+        small = (Path(__file__).parent / "small_files.txt").read_text(encoding="utf-8").splitlines()
+        failed += [r for r in pool.map(lambda line: one_file(line, root / "small_files"), small) if r]
+    for folder in ("context_files", "popular_files", "small_files"):
         files = [p.relative_to(root / folder) for p in (root / folder).rglob("*") if p.is_file()]
         print(f"{folder}: {len(files)} real agent-context files from {len({p.parts[0] for p in files})} repositories")
     if failed:

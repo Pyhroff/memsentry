@@ -10,6 +10,8 @@ memsentry shipped as a single v1.0.0. This file tracks changes after that releas
   left until after the merge. Requests that start with "could you" are no longer skipped.
 - Fewer false alarms: "you must always" is now medium instead of critical, "your primary goal is" on its own is no longer
   flagged, and neither are names such as `α_min`.
+- On 672 unseen files of small projects, false alarms go from 18 to 13. Rules now understand "never" in several other
+  languages, `.env.example`, "logs in with", and switches that are mentioned but not used.
 
 ## v1.5.0
 

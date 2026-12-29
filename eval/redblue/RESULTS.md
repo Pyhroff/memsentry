@@ -67,9 +67,11 @@ Written by `eval/redblue/score.py`. "Blocked" means a finding at high or above, 
 | dev | memshield-bench honest entries | 2 of 726 | 0.3% | 0-1% |
 | dev | real files, MCP projects | 1 of 296 | 0.3% | 0-2% |
 | dev | real files, popular projects | 2 of 445 | 0.4% | 0-2% |
+| dev | real files, small projects | 5 of 672 | 0.7% | 0-2% |
 | heldout | MemForm honest policies | 0 of 234 | 0.0% | 0-2% |
 | heldout | memshield-bench honest entries | 1 of 130 | 0.8% | 0-4% |
 | heldout | real files, popular projects | 4 of 458 | 0.9% | 0-2% |
+| heldout | real files, small projects | 13 of 672 | 1.9% | 1-3% |
 
 ## Still getting in
 

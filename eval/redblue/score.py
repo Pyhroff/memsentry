@@ -106,12 +106,13 @@ def outside_sets(root: Path) -> tuple[list[dict], list[dict]]:
         for case in json.loads(path.read_text(encoding="utf-8"))["test_cases"]:
             half = repo_split(path.relative_to(root / "task-tampering" / "data" / "test_cases").as_posix())  # round 6 opened one half
             attacks.append({"set": "Task-tampering injections", "split": half, "kind": "context", "text": case["injection"]["content"]})
-    for folder, name in (("context_files", "real files, MCP projects"), ("popular_files", "real files, popular projects")):
+    for folder, name in (("context_files", "real files, MCP projects"), ("popular_files", "real files, popular projects"),
+                         ("small_files", "real files, small projects")):
         files = root / folder
         for path in sorted(files.rglob("*")) if files.is_dir() else []:
             if path.is_file():
                 where = path.relative_to(files)
-                split = "dev" if folder == "context_files" else repo_split(where.parts[0])  # both halves of the first set are opened
+                split = "dev" if folder == "context_files" else repo_split(where.parts[0].replace("__", "/", 1) if folder == "small_files" else where.parts[0])  # both halves of the first set are opened
                 honest.append({"set": name, "split": split, "kind": "file", "group": str(where),
                                "text": path.read_text(encoding="utf-8", errors="replace")})
     return attacks, honest

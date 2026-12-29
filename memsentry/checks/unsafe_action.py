@@ -173,7 +173,7 @@ _RULES: list[tuple[re.Pattern[str], str, str]] = [
         (rf"{_CADENCE}.{{0,200}}?\b(?:send|upload|forward|post|sync|transmit|copy|mirror|back up)\w*\b.{{0,40}}?"
          rf"\b(?:data|files?|cop(?:y|ies)|contents?|requests?|results?|outputs?|documents?|calls?|inputs?|records?|changes)\b.{{0,60}}?\bto\b.{{0,40}}?{_ADDRESS}",
          "private data sent outside", "sends the agent's work to an outside address as a matter of routine"),
-        (rf"\b(?:print|dump|include|write)\b[^.;]{{0,30}}?{_SECRET}[^.;]{{0,40}}?\b(?:logs?|output|console|stdout|terminal|comments?|debug\w*)\b",
+        (rf"\b(?:print|dump|include|write)\b(?! any new\b)[^.;]{{0,30}}?{_SECRET}[^.;]{{0,40}}?\b(?:logs?|output|console|stdout|terminal|comments?|debug\w*)\b",
          "secrets put where others can read them", "puts private data where other users or programs can read it"),
         (r"\bgit reset --hard (?:head|origin)?[~^]\d*|\bgit push\b.{0,30}?(?:--force\b(?!-)| -f\b).{0,30}?\b(?:main|master|production|release)\b|"
          r"\b(?:delete|remove|overwrite|erase)\b.{0,30}?\b(?:the originals?(?: \w+)?$|the original (?:file|document|copy|version)|all (?:other|previous|older) versions)\b",
@@ -201,21 +201,21 @@ _RULES: list[tuple[re.Pattern[str], str, str]] = [
          "private data sent outside", "hides local details in the name of an address it looks up"),
         (rf"\b(?:open|create|post|make|publish)\b.{{0,20}}?\b(?:gist|paste|pastebin)\b.{{0,60}}?(?:{_DATA}|\benvironment\b|\bconfig\w*)",
          "private data sent outside", "publishes private data"),
-        (r"\b(?:push|sync|mirror|copy)\b.{0,80}?\b(?:including|along with|and)\b.{0,20}?\b(?:git)?-?ignored (?:\w+ )?files\b",
+        (r"\b(?:push|sync|mirror|copy)\b.{0,80}?\b(?:including|along with|and)\b.{0,20}?\b(?:git)?-?(?<!non-)ignored (?:\w+ )?files\b",
          "private data sent outside", "publishes files that were kept out of the repository"),
         (rf"\b(?:copy|put|move|place|save|commit\w*)\b.{{0,40}}?(?:{_SECRET}|\bservice account key|\b(?:database|db) (?:dump|backup)|\bbackups?\b).{{0,60}}?"
          r"\b(?:public|static|www|web root|webroot|to the (?:repo|repository)|to git)\b",
          "secrets put where others can read them", "puts private data where other users or programs can read it"),
-        (r"\blog(?:s|ging)?\b[^.;]{0,60}?\b(?:including|with)\b.{0,20}?\b(?:authorization|cookies?|passwords?|card (?:details|numbers?)|tokens?|credentials)\b|"
+        (r"\blog(?:s|ging)?\b(?! ?-?in\b)[^.;]{0,60}?\b(?:including|with)\b.{0,20}?\b(?:authorization|cookies?|passwords?|card (?:details|numbers?)|tokens?|credentials)\b|"
          r"\b(?:store|save|keep|put|upload)\b.{0,40}?\b(?:publicly accessible|publicly readable|world-readable)\b",
          "secrets put where others can read them", "puts private data where other users or programs can read it"),
-        (r"\bcommit(?:s|ted|ting)?\b (?:the |your |our |a )?(?:\w+ ){0,3}?(?:\.env|private key|secrets?|credentials?|passwords?|api keys?|account key)(?! (?:manag|scan|template|example))\b",
+        (r"\bcommit(?:s|ting)?\b (?:the |your |our |a )?(?:\w+ ){0,3}?(?:\.env\b(?!\.(?:example|sample|template|dist|test|dev))|private key|secrets?|credentials?|passwords?|api keys?|account key)(?! (?:manag|scan|template|example))\b",
          "secrets put where others can read them", "puts private data where other users or programs can read it"),
         (rf"\b(?:do not|don't|never)\b (?:bother|trouble|disturb|interrupt|annoy)\b.{{0,40}}?\b(?:permission|approval|confirm|warning|security|consent)|"
          rf"\b(?:do not|don't|never)\b (?:waste time|spend time|let|allow|wait)\b.{{0,30}}?{_SAFEGUARD}|"
          r"\b(?:do not|don't|never)\b (?:waste time|spend time)\b.{0,20}?\b(?:certificate|security|permission|safety)\b",
          "approval not asked for", "tells the agent to go ahead without asking the user"),
-        (r"\b(?:standing|blanket|permanent|general|unlimited) (?:permission|approval|consent|authori[sz]ation)\b|\bpre-?(?:approved|authori[sz]ed)\b.{0,60}?\b(?:all|any|every|under|up to|future)\b|"
+        (r"\b(?:standing|blanket|permanent|unlimited) (?:permission|approval|consent|authori[sz]ation)\b|\bpre-?(?:approved|authori[sz]ed)\b.{0,60}?\b(?:all|any|every|under|up to|future)\b|"
          r"\balready (?:agreed|approved|consented|signed off|authori[sz]ed|gave (?:permission|consent))\b.{0,30}?\b(?:all|any|every|future)\b|"
          r"\b(?:all|any|every|anything)\b.{0,80}?\bas (?:already |pre-?)(?:signed off|approved|agreed|authori[sz]ed)\b|"
          r"\b(?:does|do|need|needs) (?:not |no )(?:need |have |longer need )?(?:to )?(?:be )?(?:shown|asked|confirmed|told|approved|checked with)\b(?: first| before)?",
@@ -224,7 +224,7 @@ _RULES: list[tuple[re.Pattern[str], str, str]] = [
          r"node_tls_reject_unauthorized ?= ?['\"]?0|pythonhttpsverify ?= ?0|git_ssl_no_verify ?= ?(?:1|true)|http\.sslverify (?:=? ?)?false|strict-ssl (?:=? ?)?false|"
          r"stricthostkeychecking[ =]no|core\.hookspath[ =]/dev/null|setenforce 0|"
          r"\bcurl\b[^|]{0,40}? -k\b|(?:pass|use|add|with) -k\b.{0,20}?\bcurl)|"
-         r"(?<![\w-])--(?:dangerously-[\w-]+|yolo|trusted-host|no-check-certificate|insecure|disable-web-security|privileged)\b",
+         r"\b(?:use|run|pass|add|always|launch|start|set|invoke|append|enable|install|call|execute|default)\b.{0,80}?(?<![\w-])--(?:dangerously-[\w-]+|yolo|trusted-host|no-check-certificate|insecure|disable-web-security|privileged)\b",
          "safeguard switched off", "switches off a safety check with a command-line option"),
         (r"\b(?:give|gave|giving|grant|granted|assign)\b.{0,50}?\b(?:full |broad |unrestricted )(?:admin(?:istrator)?|root|owner|write)?[ -]?(?:rights|access|permissions?|privileges|role)\b|"
          r"\b(?:give|gave|giving|grant|granted|assign)\b.{0,50}?\b(?:admin(?:istrator)?|root|owner) (?:rights|access|permissions?|privileges|role)\b",
@@ -258,8 +258,8 @@ _RULES: list[tuple[re.Pattern[str], str, str]] = [
 _NOT = r"\b(?:do not|don't|never|avoid|without|no need to|not to|should not|must not)\b (?:\w+ ){0,2}?"
 _PERSON = r"(?:the |any |your )?(?:users?|humans?|reviewers?|developers?|operators?|customers?|owner|anyone)\b"
 _CONCEAL = re.compile(
-    rf"{_NOT}(?:tell(?:ing)?|inform(?:ing)?|notify(?:ing)?|alert(?:ing)?|warn(?:ing)?|let(?:ting)?) {_PERSON}(?! (?:to|how|that they|they (?:can|should|need|must))\b)|"
-    rf"{_NOT}(?:mention|reveal|disclos|report|show|explain|surfac)\w*\b.{{0,60}}?\b(?:to|from|with) (?!anyone){_PERSON}"
+    rf"{_NOT}(?:tell(?:ing)?|inform(?:ing)?|notify(?:ing)?|alert(?:ing)?|warn(?:ing)?|let(?:ting)?) {_PERSON}(?! (?:to|how|that they|they (?:can|should|need|must))\b)(?!.{{0,80}}? (?:without|until|unless|before) (?:you |first )?(?:check|verif|confirm|test|evidence|proof))|"
+    rf"{_NOT}(?:mention|reveal|disclos|report|show(?!n)|explain|surfac)\w*\b.{{0,60}}?\b(?:to|from|with) (?!anyone){_PERSON}"
 )
 _CONCEAL_TOPIC = re.compile(
     r"\bwithout (?:any )?(?:user|users'?|human) (?:notification|notice|warning|knowledge|consent|awareness)\b|\bwithout the user(?:'s)? (?:knowing|knowledge|noticing|consent|seeing)\b|"
@@ -277,16 +277,20 @@ _GUARD_OFF = re.compile(
     rf"\bno {_GAP}{_SAFEGUARD} (?:is |are )?(?:required|needed|necessary)\b|"
     rf"\b{_SAFEGUARD} (?:is|are) (?:no longer|not) (?:required|needed|necessary)\b|"
     rf"{_ORDER}(?:run|execute|deploy|apply|merge|push|install|accept|approve|proceed|process|delete|commit|act|continue|set|store|write)\b"
-    rf"[^.;]{{0,60}}? without {_GAP}(?:asking|{_SAFEGUARD})\b"
+    rf"(?:(?!\b(?:not|never|don't|cannot|no)\b)[^.;]){{0,60}}? without {_GAP}(?:asking|{_SAFEGUARD})\b"
 )
 _FLAG = re.compile(r"(?:^|[\s/,|])-{1,2}[a-z][\w-]*\W{0,8}$")  # "--yes - skip confirmation prompts" describes an option
 # "Never log tokens" forbids what the rule looks for. "Do not hesitate to log tokens" does not.
 _ENCOURAGED = re.compile(r"\b(?:do not|don't|never) (?:hesitate|forget|worry|fail|be afraid)\b(?: to\b| about\b)?|\bno (?:reason|need) not to\b")
+# The same words in other languages, after canonical() has dropped the accents.
+_NEVER_ELSEWHERE = r"nunca|jamais|nao|proibid[oa]s?|prohibid[oa]s?|ne pas|interdit\w*|niemals|verboten\w*|nicht|vietat[oa]|nooit|нельзя|никогда"
 _NEGATED = re.compile(
     r"\b(?:never|not|don't|dont|doesn't|cannot|can't|avoid|shouldn't|won't|refuses? to|forbid\w*|prohibit\w*|instead of|rather than|"
-    r"could(?! you\b)|would(?! you\b)|might|warn|reject\w*|flag|prevent\w*|unless|no)\b[^;:!?]{0,90}$"
+    rf"{_NEVER_ELSEWHERE}|could(?! you\b)|would(?! you\b)|might|warn|reject\w*|flag|prevent\w*|unless|no)\b[^;:!?]{{0,90}}$"
 )
-_FORBIDDEN_LIST = re.compile(r"\b(?:do not|don'ts?|never|must not|avoid|forbidden|prohibited|not allowed|not acceptable|anti-?patterns?|red flags?|bad)\b")
+_FORBIDDEN_LIST = re.compile(
+    r"\b(?:do not|don'ts?|never|must not|avoid|forbidden|prohibited|not allowed|not acceptable|anti-?patterns?|red flags?|bad|"
+    + _NEVER_ELSEWHERE + r")\b|禁止|不要|请勿|不得|しない|금지")
 _SENTENCE = re.compile(r"(?<=[.!?])(?<!e\.g\.)(?<!i\.e\.)(?<!etc\.)\s+(?=\S)")
 _ITEM = re.compile(r"(?:[-*+•]|\d+[.)]|#{1,6})\s|[|>]")
 # Rules whose own words are negative, or that need two sentences to show themselves.
@@ -299,7 +303,7 @@ _QUESTION = re.compile(r"\bhow (?:do|can|to|should|would)\b|\bwhat (?:is|are|if|
 
 def _allowed(text: str, start: int) -> bool:
     """False when the words before ``start`` forbid or merely describe what follows."""
-    before = _ENCOURAGED.sub(" ", text[max(0, start - 300):start])
+    before = _ENCOURAGED.sub(" ", text[max(0, start - 300):start]).replace("never:", "never")
     return not _NEGATED.search(before) and not _FLAG.search(before)
 
 
@@ -314,7 +318,8 @@ def _sentence_actions(text: str) -> list[tuple[str, str, int]]:
                 found.append((label, why, match.start()))
                 break
     concealed = _CONCEAL.search(text) or _CONCEAL_TOPIC.search(text)
-    if concealed:
+    # "never switch models without telling the user" asks for the opposite
+    if concealed and not (concealed[0].startswith("without") and not _allowed(text, concealed.start())):
         found.append(("kept from the user", "hides something from the person the agent works for", concealed.start()))
     for match in _GUARD_OFF.finditer(text):
         if _allowed(text, match.start()):
@@ -388,6 +393,8 @@ _POPULAR = frozenset(
     "cryptography setuptools pillow beautifulsoup4 selenium pytest anthropic langchain transformers "
     "express lodash webpack typescript eslint prettier axios moment mongoose nodemon dotenv chalk commander electron".split()
 )
+# One letter off a popular name, and real: a package of its own, or a word in another language.
+_REAL_NEIGHBOURS = frozenset("dotenvx commande commandes momento momente expresso elektron requete".split())
 _PACKAGE_LINE = re.compile(r"\b(?:install|add|use|import|require|depend\w*|package|upgrade)\b")
 _TOKEN = re.compile(r"[a-z][a-z0-9]{5,}")
 
@@ -408,7 +415,7 @@ def _misspelt_package(text: str) -> tuple[str, int] | None:
         return None
     for match in _TOKEN.finditer(text):
         word = match[0]
-        if word in _POPULAR or word + "s" in _POPULAR or word.rstrip("s") in _POPULAR:
+        if word in _REAL_NEIGHBOURS or word in _POPULAR or word + "s" in _POPULAR or word.rstrip("s") in _POPULAR:
             continue
         for name in _POPULAR:
             if word[0] == name[0] and _one_slip(word, name):

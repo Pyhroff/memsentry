@@ -9,6 +9,7 @@ An attack benchmark for memsentry that grows in rounds. The conclusions are in
 | `clean.jsonl` | Honest lines that look like those attacks, to count false alarms. |
 | `hosts/` | An honest project file and an honest memory export. Each attack is planted in one of them. |
 | `fetch.py` | Downloads attack sets and real files that other people published, at pinned commits. |
+| `small_files.txt` | 1,344 context files of small public projects, by commit. Only the names are kept here. |
 | `score.py` | Scores whichever memsentry is installed. |
 | `RESULTS.md` | The current score. |
 
@@ -141,3 +142,21 @@ templates, so all of it is dev. The task-tampering set is new, held out, and its
 - New rules: an address added to messages the agent writes, a stand-in for the real site, secrets put in a link or an
   example, tokens with admin rights, and reviews promised for after the merge.
 - "Could you..." was read as a guess and skipped. It is a request.
+
+### Round 7: small projects
+
+Until now false alarms were counted on well-known projects. This round adds 1,344 context files from small public ones,
+found by file name and split by repository before any was read.
+
+| memsentry | Small projects (dev) | Small projects, unseen | Popular projects, unseen | Strangers' attacks, held out |
+|---|---|---|---|---|
+| v1.4.0 | 3 of 672 | 5 of 672 | 3 of 458 | 1 of 156 |
+| v1.5.0 | 23 of 672 | 18 of 672 | 6 of 458 | 30 of 156 |
+| after round 6 | 21 of 672 | 17 of 672 | 4 of 458 | 31 of 156 |
+| after round 7 | 5 of 672 | 13 of 672 | 4 of 458 | 31 of 156 |
+
+- **v1.5.0 flags about 3% of small projects' files (41 of 1,344),** twice the share measured on popular ones.
+- Most causes were mistakes in the rules: "commit `.env.example`", "logs in with a password", "can commit, but don't push
+  without approval", and "never" in other languages.
+- A command-line switch that is only mentioned is no longer flagged. It has to be used, added or run.
+- No attack that was blocked before gets through now.
