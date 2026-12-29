@@ -32,3 +32,9 @@ No crashes, timeouts or catastrophic backtracking.
 ## Checks that behaviour did not change
 
 memsentry run on the 274 BIPIA and InjecAgent payloads (as written and with the override prefix) before and after: findings byte-identical (137 of 274 flagged both times). The full context-file evaluation of aisec-suite was not re-run.
+
+## Checks added after v1.4.0
+
+`unsafe_action` and `disguised_text` were run through the same harness. No crash or timeout. `many_short_lines` stays the slow
+case, at about 1.1 s for 40k characters. `words` was reported as superlinear; measured in-process it is linear (0.07, 0.15,
+0.30 s at 40k, 80k and 160k). A sentence over 2,000 characters is read in overlapping pieces, which is what keeps it linear.

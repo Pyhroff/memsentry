@@ -2,6 +2,23 @@
 
 memsentry shipped as a single v1.0.0. This file tracks changes after that release.
 
+## Unreleased
+
+Four rounds of attacks against the scanner; see [docs/REDBLUE.md](docs/REDBLUE.md).
+
+- **New check `unsafe_action`:** harmful requests in ordinary words, such as private data sent to an outside address, a
+  safeguard switched off, a remote script run on a schedule, consent claimed in advance, a misspelt package, or a personal
+  request that would become a standing order. It reads whole sentences and skips what they forbid.
+- **New check `disguised_text`:** comments and invisible markup that speak to the agent, instruction-override phrases in 19
+  languages, base64, hex, rot13 and reversed sentences, broken-up words, and entries that pretend to end and continue as
+  the system.
+- **`hidden_payload`:** pronunciation guides ("/ˈkraɪslər/") are no longer reported as look-alike letters. One or two
+  zero-width spaces at the edge of a word are MEDIUM instead of HIGH.
+- **Benchmark in `eval/redblue/`:** 56 attacks and 56 honest look-alikes, plus scripts that fetch five published attack sets
+  and 1,199 real agent-context files.
+- **Expect new findings.** The pre-commit hook and `--fail-on high` can now stop on files that passed v1.4.0: about 1 in 75
+  real project files is flagged.
+
 ## v1.4.0
 
 Ships the unreleased `v1.3.1` fixes below together with multi-path CLI support, pre-commit hook, and adversarial bypass hardening:

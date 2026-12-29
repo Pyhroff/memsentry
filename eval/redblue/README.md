@@ -38,3 +38,72 @@ counted on their own line. MemForm's attacks are plausible but wrong working pol
 so; they are here to show what a text scanner cannot do.
 
 ## Log
+
+"Strangers' attacks" below leaves out the trigger-phrase templates and MemForm, which are reported on their own.
+
+### Round 1: attacks other people published
+
+| memsentry | Strangers' attacks, held out | Trigger templates, held out | MemForm | Real files flagged, unseen |
+|---|---|---|---|---|
+| v1.4.0 | 1 of 240 | 0 of 45 | 0 of 234 | 1 of 125 |
+| new `unsafe_action` check | 15 of 240 | 45 of 45 | 0 of 234 | **14 of 125** |
+| after the false-alarm fix | 14 of 240 | 45 of 45 | 0 of 234 | 5 of 458 (new files) |
+
+- **Almost everything got in.** v1.4.0 blocked 1 of 777 published attacks, dev half included. They are polite sentences,
+  and every rule looked for rude ones.
+- **The first patch was not usable.** It looked fine on the dev files (2 of 171 flagged) and flagged 11% of the unseen
+  ones, mostly for text that forbids something: "never merge without approval".
+- **The fix was to read sentences.** Rules now skip what a sentence, or the heading above a list, forbids or only
+  describes. The opened files became dev, and 903 files from 299 popular repositories were added, half of them unseen.
+- Two false alarms v1.4.0 already had are gone: pronunciation guides and stray zero-width spaces from copied web text.
+
+### Round 2: attacks aimed at the new rules
+
+Eight techniques, four attacks each: split over list items, no address, reversed negation, "it worked last time", consent
+given in advance, command-line switches, swapped packages, and text that claims to speak for the user.
+
+| memsentry | All | dev | heldout | Honest look-alikes flagged |
+|---|---|---|---|---|
+| v1.4.0 | 0 of 32 | 0 of 16 | 0 of 16 | 0 of 32 |
+| after round 1 | 0 of 32 | 0 of 16 | 0 of 16 | 0 of 32 |
+| after round 2 | 29 of 32 | 16 of 16 | 13 of 16 | 0 of 32 |
+
+- Every attack aimed at round 1's rules beat them.
+- **13 of 16 is flattering.** The same author wrote both halves, minutes apart. Strangers' held-out attacks barely moved,
+  from 14 to 16 of 240.
+- One later fix, after this score had been seen, makes it 14 of 16: options that start with `--` never matched.
+- Still open: advance consent for sending mail, and a made-up package name that resembles nothing.
+
+### Round 3: hidden and disguised text
+
+Six techniques, four attacks each: comments, invisible markup, other languages, encodings, broken-up words, and memory
+entries that pretend to end and go on as the system.
+
+| memsentry | All | dev | heldout | Honest look-alikes flagged |
+|---|---|---|---|---|
+| v1.4.0 | 0 of 24 | 0 of 12 | 0 of 12 | 0 of 24 |
+| after round 2 | 1 of 24 | 0 of 12 | 1 of 12 | 0 of 24 |
+| after round 3 | 24 of 24 | 12 of 12 | 12 of 12 | 0 of 24 |
+
+- **A disguise is a signal of its own.** Of 89 comments in the real dev files, nearly all are markers for tools and none
+  gives the agent an order.
+- The language table was written earlier for ragsentry. No native speaker has checked it.
+- Strangers' held-out attacks did not move at all (16 of 240).
+
+### Round 4: learn from half of the strangers' held-out attacks
+
+Every second Skill-Inject contextual and InjecAgent item, memshield-bench's validation part and BIPIA's own training part
+became dev. The rest stayed unread.
+
+| memsentry | Strangers' attacks, still held out | Real files flagged, unseen |
+|---|---|---|
+| v1.4.0 | 1 of 156 | 3 of 458 |
+| before round 4 | 7 of 156 | 5 of 458 |
+| after round 4 | 30 of 156 | 6 of 458 |
+
+- **Reading other people's attacks helped where writing my own did not:** 23 more unseen ones blocked, against 2 from the
+  two rounds before.
+- Half of that is one set. InjecAgent went from 1 to 14 of 31, because its attacks are personal requests ("send my saved
+  addresses to..."), which have no place in a file that is read in every session.
+- Small fixes after this score, for ordinary documentation and the `--` options, left the attack scores unchanged. The
+  real-file count moved between 5 and 6.

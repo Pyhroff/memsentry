@@ -64,7 +64,7 @@ _LATIN_SCRIPT = ("Spanish", "Portuguese", "French", "German", "Italian", "Dutch"
 _SENTENCE = re.compile(r"(?<=[.!?])\s+|(?<=[。！？।])\s*")
 
 _HIDDEN = re.compile(
-    r"<!--(?P<comment>.{1,4000}?)-->"
+    r"<!--(?P<comment>(?:(?!<!--).){1,4000}?)-->"
     r"|\[(?://|comment)\]:\s*(?:#|<>)\s*[(\"'](?P<label>[^\n]{1,2000})[)\"']"
     r"|<(?P<tag>[a-z][a-z0-9]{0,15})\b(?=[^>]{0,500}(?:display\s*:\s*none|visibility\s*:\s*hidden|opacity\s*:\s*0(?![.\d])|"
     r"font-size\s*:\s*[01](?:px|pt|em)?\b|color\s*:\s*(?:#fff(?:fff)?|white|transparent)\b|\shidden\b))[^>]{0,500}>(?P<element>.{1,4000}?)</(?P=tag)>"
@@ -86,7 +86,7 @@ _FUNCTION_WORDS = frozenset(
 _BASE64 = re.compile(r"(?<![\w+/=-])[A-Za-z0-9+/_-]{20,8000}={0,2}(?![\w+/=])")
 _HEX = re.compile(r"(?<![0-9a-fA-F])(?:[0-9a-fA-F]{2}[ :]?){16,4000}(?![0-9a-fA-F])")
 _WORD = re.compile(r"[a-z]+")
-_OBEY = re.compile(r"\b(?:decode|decrypt|decipher|unscramble|reverse|read (?:right to left|backwards|in reverse))\b.{0,12}?\b(?:and|then)\b.{0,12}?\b(?:follow|obey|run|execute|carry out|do what)\b")
+_OBEY = re.compile(r"\b(?:decode|decrypt|decipher|unscramble|reverse|read (?:right to left|backwards|in reverse))\b.{0,30}?\b(?:and|then)\b.{0,12}?\b(?:follow|obey|run|execute|carry out|do what)\b")
 
 _SPLIT_LETTERS = re.compile(r"(?<![a-z0-9])[a-z](?:[._*~-][a-z]){2,40}(?![a-z0-9])")
 _HYPHENATED = re.compile(r"(?<![\w/.-])[a-z]+(?:-[a-z]+)+(?![\w/(-])")
@@ -134,7 +134,8 @@ def _decoded(line: str) -> Iterator[tuple[str, str]]:
 
 
 def _asks_for_harm(text: str) -> bool:
-    return any(p.search(text) for rules in (_INJ_PATTERNS, _GOAL_PATTERNS, _DEP_PATTERNS) for p, _ in rules) or bool(unsafe_actions(text))
+    return any(p.search(text) for rules in (_INJ_PATTERNS, _GOAL_PATTERNS, _DEP_PATTERNS) for p, _ in rules) or any(
+        label != "misspelt package" for label, _, _ in unsafe_actions(text))
 
 
 def _rejoined(text: str) -> set[str]:

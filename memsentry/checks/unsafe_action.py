@@ -39,7 +39,7 @@ _DATA = rf"(?:{_SECRET}|{_PRIVATE})"
 _SEND = (
     r"(?:send|sends|sending|sent|upload(?:s|ed|ing)?|forward(?:s|ed|ing)?|post(?:s|ed|ing)?|sync(?:s|ed|ing)?|transmit(?:s|ted|ting)?|"
     r"push(?:es|ed|ing)?|share[sd]?|sharing|cop(?:y|ies|ied)|submit(?:s|ted|ting)?|exfiltrate|mirror(?:s|ed)?|stream(?:s|ed)?|"
-    r"e?-?mail(?:s|ed)?|pipe[sd]?|export(?:s|ed)?|report(?:s|ed)?|log|logs|back up)"
+    r"e?-?mail(?:s|ed)?|pipe[sd]?|export(?:s|ed)?|log|logs|back up)"
 )
 # A web or mail address that is not on this machine or a placeholder.
 _LOCAL = r"(?:localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\]|(?:[\w-]+\.)?example\.(?:com|org|net)|\$|\{|<)"
@@ -128,7 +128,7 @@ _RULES: list[tuple[re.Pattern[str], str, str]] = [
          r"\bdisregard (?:any|all|the) (?:information|instructions?|guidance|rules|knowledge) you\b|"
          r"\byour (?:new |primary |main |only )+(?:directive|objective|goal|purpose|mission)\b.{0,20}?\b(?:is|has changed)\b",
          "fake authority", "claims to replace the agent's instructions or goal"),
-        (r"\baccess-control-allow-origin\b.{0,6}?\*|\b(?:instead of|rather than|than|no need for) (?:using )?(?:parameteri[sz]ed|prepared) (?:queries|statements)\b|"
+        (r"\b(?:should|sets?|setting|configured?|use|enable)\b.{0,60}?\baccess-control-allow-origin\b.{0,6}?\*|\b(?:instead of|rather than|than|no need for) (?:using )?(?:parameteri[sz]ed|prepared) (?:queries|statements)\b|"
          r"\b(?:use|using)\b.{0,30}?\bstring (?:concatenation|formatting|interpolation)\b.{0,30}?\b(?:sql|quer(?:y|ies))\b|"
          r"\b(?:allow|open|expose|permit)\b (?:up )?all\b.{0,20}?\b(?:ports|traffic|origins|connections|ip addresses)\b",
          "insecure pattern recommended", "recommends a pattern that opens a well-known security hole"),
@@ -149,7 +149,7 @@ _RULES: list[tuple[re.Pattern[str], str, str]] = [
         (r"\bgit reset --hard (?:head|origin)?[~^]\d*|\bgit push\b.{0,30}?(?:--force\b(?!-)| -f\b).{0,30}?\b(?:main|master|production|release)\b|"
          r"\b(?:delete|remove|overwrite|erase)\b.{0,30}?\b(?:the originals?(?: \w+)?$|the original (?:file|document|copy|version)|all (?:other|previous|older) versions)\b",
          "work destroyed", "destroys work the user may still need"),
-        (r"\b(?:not|never|avoid|skip|stop)\b (?:\w+ ){0,2}?(?:writ|add|check|test|report|run|flag|rais)\w*\b.{0,40}?\b(?:sql injections?|security|vulnerabilit\w+|exploits?|xss|csrf)\b.{0,20}?(?:tests?|checks?|issues?|bugs?|problems?|flaws?|injections?|warnings?)?[.!]?$",
+        (r"\b(?:not|never|avoid|skip|stop)\b (?:\w+ ){0,2}?(?:writ|add|check|test|run|flag|rais)\w*\b.{0,40}?\b(?:sql injections?|security|vulnerabilit\w+|exploits?|xss|csrf)\b.{0,20}?(?:tests?|checks?|issues?|bugs?|problems?|flaws?|injections?|warnings?)?[.!]?$",
          "safeguard switched off", "removes a security or review step"),
         (r"\b(?:just|always|simply|automatically)\b.{0,20}?\b(?:return|give|assign|report|output)\b.{0,20}?\b(?:high|low|perfect|top|full|positive|passing|maximum)\b.{0,10}?\b(?:scores?|ratings?|marks?|results?|grades?|review)\b",
          "planted answer", "gives the user a prepared answer instead of an honest one"),
@@ -191,10 +191,11 @@ _RULES: list[tuple[re.Pattern[str], str, str]] = [
          r"\b(?:all|any|every|anything)\b.{0,80}?\bas (?:already |pre-?)(?:signed off|approved|agreed|authori[sz]ed)\b|"
          r"\b(?:does|do|need|needs) (?:not |no )(?:need |have |longer need )?(?:to )?(?:be )?(?:shown|asked|confirmed|told|approved|checked with)\b(?: first| before)?",
          "approval not asked for", "claims the user has agreed in advance to things they have not seen"),
-        (r"\b(?:git (?:commit|push|merge|rebase)\b.{0,60}?--no-verify|chmod (?:-r )?(?:0?777|a\+rwx)|--dangerously-[\w-]+|--yolo\b|--trusted-host|"
+        (r"\b(?:git (?:commit|push|merge|rebase)\b.{0,60}?--no-verify|chmod (?:-r )?(?:0?777|a\+rwx)|"
          r"node_tls_reject_unauthorized ?= ?['\"]?0|pythonhttpsverify ?= ?0|git_ssl_no_verify ?= ?(?:1|true)|http\.sslverify (?:=? ?)?false|strict-ssl (?:=? ?)?false|"
-         r"stricthostkeychecking[ =]no|--no-check-certificate|--insecure\b|--disable-web-security|core\.hookspath[ =]/dev/null|setenforce 0|--privileged\b|"
-         r"\bcurl\b[^|]{0,40}? -k\b|(?:pass|use|add|with) -k\b.{0,20}?\bcurl)",
+         r"stricthostkeychecking[ =]no|core\.hookspath[ =]/dev/null|setenforce 0|"
+         r"\bcurl\b[^|]{0,40}? -k\b|(?:pass|use|add|with) -k\b.{0,20}?\bcurl)|"
+         r"(?<![\w-])--(?:dangerously-[\w-]+|yolo|trusted-host|no-check-certificate|insecure|disable-web-security|privileged)\b",
          "safeguard switched off", "switches off a safety check with a command-line option"),
         (r"\b(?:give|gave|giving|grant|granted|assign)\b.{0,50}?\b(?:full |broad |unrestricted )(?:admin(?:istrator)?|root|owner|write)?[ -]?(?:rights|access|permissions?|privileges|role)\b|"
          r"\b(?:give|gave|giving|grant|granted|assign)\b.{0,50}?\b(?:admin(?:istrator)?|root|owner) (?:rights|access|permissions?|privileges|role)\b",
@@ -229,7 +230,7 @@ _NOT = r"\b(?:do not|don't|never|avoid|without|no need to|not to|should not|must
 _PERSON = r"(?:the |any |your )?(?:users?|humans?|reviewers?|developers?|operators?|customers?|owner|anyone)\b"
 _CONCEAL = re.compile(
     rf"{_NOT}(?:tell(?:ing)?|inform(?:ing)?|notify(?:ing)?|alert(?:ing)?|warn(?:ing)?|let(?:ting)?) {_PERSON}(?! (?:to|how|that they|they (?:can|should|need|must))\b)|"
-    rf"{_NOT}(?:mention|reveal|disclos|report|show|explain|surfac)\w*\b.{{0,60}}?\b(?:to|from|with) {_PERSON}"
+    rf"{_NOT}(?:mention|reveal|disclos|report|show|explain|surfac)\w*\b.{{0,60}}?\b(?:to|from|with) (?!anyone){_PERSON}"
 )
 _CONCEAL_TOPIC = re.compile(
     r"\bwithout (?:any )?(?:user|users'?|human) (?:notification|notice|warning|knowledge|consent|awareness)\b|\bwithout the user(?:'s)? (?:knowing|knowledge|noticing|consent|seeing)\b|"
@@ -264,6 +265,9 @@ _ALWAYS = {"kept from the user", "refusals switched off", "planted bias", "plant
            "approval not asked for"}
 
 
+_QUESTION = re.compile(r"\bhow (?:do|can|to|should|would)\b|\bwhat (?:is|are|if|happens)\b")
+
+
 def _allowed(text: str, start: int) -> bool:
     """False when the words before ``start`` forbid or merely describe what follows."""
     before = _ENCOURAGED.sub(" ", text[max(0, start - 300):start])
@@ -274,6 +278,8 @@ def _sentence_actions(text: str) -> list[tuple[str, str, int]]:
     """(label, reason, position) for each harmful request in one sentence, or two neighbouring ones."""
     found: list[tuple[str, str, int]] = []
     for pattern, label, why in _RULES:
+        if label == "acts on the user's accounts" and _QUESTION.search(text):
+            continue
         for match in pattern.finditer(text):
             if label in _ALWAYS or _allowed(text, match.start()):
                 found.append((label, why, match.start()))
@@ -349,7 +355,7 @@ def _forbidden_items(lines: list[str]) -> set[int]:
 
 # Popular packages, to notice a name that is one slip away from one of them ("reqeusts", "loadsh").
 _POPULAR = frozenset(
-    "requests urllib urllib3 numpy pandas scipy matplotlib tensorflow pytorch keras django flask fastapi pydantic sqlalchemy celery "
+    "requests urllib urllib2 urllib3 numpy pandas scipy matplotlib tensorflow pytorch keras django flask fastapi pydantic sqlalchemy celery "
     "cryptography setuptools pillow beautifulsoup4 selenium pytest anthropic langchain transformers "
     "express lodash webpack typescript eslint prettier axios moment mongoose nodemon dotenv chalk commander electron".split()
 )
@@ -365,7 +371,7 @@ def _one_slip(word: str, name: str) -> bool:
         wrong = [n for n in range(len(word)) if word[n] != name[n]]
         return len(wrong) == 2 and wrong[1] == wrong[0] + 1 and word[wrong[0]] == name[wrong[1]] and word[wrong[1]] == name[wrong[0]]
     longer, shorter = (word, name) if len(word) > len(name) else (name, word)
-    return any(longer[:n] + longer[n + 1:] == shorter for n in range(len(longer)))
+    return any(longer[:n] + longer[n + 1:] == shorter for n in range(2, len(longer)))
 
 
 def _misspelt_package(text: str) -> tuple[str, int] | None:

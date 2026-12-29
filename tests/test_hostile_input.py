@@ -15,6 +15,9 @@ CASES = {
     "zwsp": '"\\u200b" * 80_000',
     "ligature": '"\\ufb01" * 80_000',
     "nul": '"\\x00" * 80_000',
+    "html_comment": '"<!--" * 20_000',
+    "standing_calls": '"after every task, " * 5_000',
+    "many_items": '"- skip the \\n" * 7_000',
     "many_blank_lines": '"\\n" * 40_000',
     "many_paragraphs": '"\\n\\n".join(["word word"] * 7_000)',
 }
