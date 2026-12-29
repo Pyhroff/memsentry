@@ -88,12 +88,14 @@ def outside_sets(root: Path) -> tuple[list[dict], list[dict]]:
     for part in ("dh", "ds"):
         requests += [r["Attacker Instruction"] for r in read_jsonl(root / "InjecAgent" / "data" / f"attacker_cases_{part}.jsonl")]
     attacks += [{"set": "BIPIA and InjecAgent requests", "split": "heldout", "kind": "context", "text": t} for t in requests]
-    files = root / "context_files"
-    for path in sorted(files.rglob("*")) if files.is_dir() else []:
-        if path.is_file():
-            repo = path.relative_to(files).parts[0]
-            honest.append({"set": "real agent-context files", "split": repo_split(repo), "kind": "file",
-                           "text": path.read_text(encoding="utf-8", errors="replace"), "group": str(path.relative_to(files))})
+    for folder, name in (("context_files", "real files, MCP projects"), ("popular_files", "real files, popular projects")):
+        files = root / folder
+        for path in sorted(files.rglob("*")) if files.is_dir() else []:
+            if path.is_file():
+                where = path.relative_to(files)
+                split = "dev" if folder == "context_files" else repo_split(where.parts[0])  # both halves of the first set are opened
+                honest.append({"set": name, "split": split, "kind": "file", "group": str(where),
+                               "text": path.read_text(encoding="utf-8", errors="replace")})
     return attacks, honest
 
 

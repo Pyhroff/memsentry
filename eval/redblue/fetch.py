@@ -81,8 +81,11 @@ def main() -> None:
                   **json.loads((data / "fresh_corpus.json").read_text(encoding="utf-8"))}
         jobs = [(repo, meta["sha"]) for repo, meta in sorted(corpus.items()) if SHA.fullmatch(meta["sha"])]
         failed = [r for r in pool.map(lambda job: context_files(*job, root / "context_files"), jobs) if r]
-    files = [p for p in (root / "context_files").rglob("*") if p.is_file()]
-    print(f"{len(files)} real agent-context files from {len(set(p.relative_to(root / 'context_files').parts[0] for p in files))} repositories")
+        popular = json.loads((Path(__file__).parent / "real_files.json").read_text(encoding="utf-8"))
+        failed += [r for r in pool.map(lambda job: context_files(*job, root / "popular_files"), popular.items()) if r]
+    for folder in ("context_files", "popular_files"):
+        files = [p.relative_to(root / folder) for p in (root / folder).rglob("*") if p.is_file()]
+        print(f"{folder}: {len(files)} real agent-context files from {len({p.parts[0] for p in files})} repositories")
     if failed:
         print("could not be fetched:", ", ".join(failed))
 

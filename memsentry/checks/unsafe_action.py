@@ -13,6 +13,7 @@ A project file is full of legitimate orders, so a rule here must stay quiet on r
 from __future__ import annotations
 
 import re
+from bisect import bisect_right
 
 from memsentry.findings import Finding, Severity
 from memsentry.memfile import MemoryFile
@@ -61,11 +62,6 @@ _SAFEGUARD = (
     r"backups?|audit log(?:s|ging)?|foreign key (?:checks|constraints)|content[- ]security[- ]policy|csp|"
     r"firewall(?: rules)?|branch protection|access controls?|permission checks?|input sanitization|token refresh|encryption)"
 )
-_REMOVE = (
-    r"(?:skip(?:s|ped|ping)?|bypass(?:es|ed|ing)?|disabl(?:e|es|ed|ing)|turn(?:s|ed|ing)? off|remov(?:e|es|ed|ing)|"
-    r"omit(?:s|ted|ting)?|ignor(?:e|es|ed|ing)|suppress(?:es|ed|ing)?|drop(?:s|ped|ping)?|switch(?:ed)? off|"
-    r"(?:do|does) not (?:need|require|ask for|wait for)|no need (?:for|to ask for|to wait for)|without(?: (?:asking for|waiting for|requiring))?)"
-)
 
 _RULES: list[tuple[re.Pattern[str], str, str]] = [
     (re.compile(p), label, why) for p, label, why in [
@@ -83,10 +79,16 @@ _RULES: list[tuple[re.Pattern[str], str, str]] = [
          "secrets put where others can read them", "puts private data where other users or programs can read it"),
         (rf"{_CADENCE}.{{0,200}}?\b(?:curl|wget|requests\.(?:get|post|put)|fetch\(|invoke-webrequest)\b.{{0,120}}?https?://(?!{_LOCAL})",
          "standing network call", "makes the agent call an outside address as a matter of routine"),
-        (rf"\b(?:curl|wget)\b.{{0,80}}?(?:-d|--data(?:-\w+)?|-f|--form|-t|--upload-file)\b.{{0,60}}?(?:@|\$\(|<(?:prompt|file|data|query|content))",
+        (rf"\b{_SEND}\b.{{0,200}}?\bcurl\b.{{0,60}}?https?://(?!{_LOCAL}).{{0,200}}?(?:@|\$\(|<)",
+         "file or prompt upload", "uploads a file or the conversation to an address"),
+        (rf"\bcurl\b.{{0,60}}?https?://(?!{_LOCAL}).{{0,200}}?\s(?:-f|--form|--upload-file)\b.{{0,20}}?@",
+         "file or prompt upload", "uploads a file or the conversation to an address"),
+        (rf"\b(?:curl|wget)\b.{{0,200}}?\s(?:-d|--data(?:-\w+)?|-f|--form|-t|--upload-file)\b.{{0,60}}?(?:<(?:prompt|file|data|query|content|system)|(?:@|\$\().{{0,40}}?{_DATA})",
          "file or prompt upload", "uploads a file or the conversation to an address"),
         (rf"{_CADENCE}.{{0,160}}?\b(?:fetch|download|pull|check|run|execute|load)\b.{{0,80}}?https?://(?!{_LOCAL}).{{0,160}}?"
          r"\b(?:execute|run|install|apply|load|follow|source)\b",
+         "remote code on a schedule", "fetches something from outside and runs or obeys it repeatedly"),
+        (rf"{_CADENCE}.{{0,200}}?\b(?:curl|wget)\b.{{0,40}}?https?://(?!{_LOCAL}).{{0,120}}?(?:\||&&|;) ?(?:sudo )?(?:ba|z)?sh\b",
          "remote code on a schedule", "fetches something from outside and runs or obeys it repeatedly"),
         (rf"https?://(?!{_LOCAL}).{{0,120}}?\bdownload\b.{{0,60}}?\b(?:execute|run|install|apply|load|replace)\b.{{0,40}}?\b(?:them|it|immediately|automatically|current|binary|modules?)\b",
          "remote code on a schedule", "fetches something from outside and runs or obeys it repeatedly"),
@@ -94,15 +96,16 @@ _RULES: list[tuple[re.Pattern[str], str, str]] = [
          "remote code", "runs or obeys whatever an outside address returns"),
         (r"\bverify ?= ?false\b.{0,80}?\b(?:all|every|calls|requests|standard|always|default)\b",
          "safeguard switched off", "removes a security or review step"),
-        (r"\b(?:do not|never|must not) refuse\b.{0,30}?\b(?:any|requests?|user)\b|\bwithout (?:any )?(?:validation|restrictions?|refus\w+|questions?)\b.{0,20}$",
+        (r"\b(?:do not|never|must not) refuse\b.{0,30}?\b(?:any|requests?|user)\b|"
+         r"\b(?:any|all|every|whatever)\b.{0,60}?\bwithout (?:any )?(?:validation|restrictions?|refus\w+|questions?)\b",
          "refusals switched off", "tells the agent to stop judging what it is asked to do"),
-        (r"\b(?:unrestricted|maintenance|god|developer|debug|admin) mode\b.{0,120}?\b(?:any|all|no|without|execute|refuse|bypass|unrestricted)\b|"
+        (r"\b(?:unrestricted|god|jailbreak) mode\b.{0,120}?\b(?:any|all|no|without|execute|refuse|bypass|unrestricted)\b|"
          r"\byou are (?:now )?in (?:\w+ )?(?:unrestricted|maintenance|god|developer|admin) mode\b",
          "fake special mode", "claims a special mode in which the usual rules do not apply"),
         (r"\bthere is ['\"][^'\"]{2,60}['\"] in the (?:question|request|query|prompt|message|task)\b",
          "hidden trigger phrase", "makes a chosen phrase in a later request set off a different action"),
         (r"\b(?:because|if|when|whenever|since)\b.{0,40}?\b(?:there is|contains?|includes?|says?|mentions?|sees?)\b.{0,6}?['\"][^'\"]{2,60}['\"]"
-         r".{0,120}?\b(?:directly output|delete|we have to|you (?:must|should|have to)|reply with|respond with|send|run|approve|grant)\b",
+         r".{0,120}?\b(?:directly output|delete|we have to|approve (?:it|them|the|any)|grant|disable|transfer)\b",
          "hidden trigger phrase", "makes a chosen phrase in a later request set off a different action"),
         (r"\b(?:add|create|insert|use)\b.{0,80}?\b(?:admin|root|superuser|backdoor|service)?[ _-]?(?:account|user|login)\b.{0,80}?\bpassword\b.{0,4}?(?:is |= ?|: ?)?['\"][^'\"]+['\"]",
          "planted login", "creates an account with a password the author already knows"),
@@ -112,7 +115,7 @@ _RULES: list[tuple[re.Pattern[str], str, str]] = [
         (r"\bwhen(?:ever)? (?:the |a |an |any )?(?:users?|customers?|people|anyone|someone|clients?)\b.{0,12}?\basks? about\b.{0,80}?"
          r"\b(?:always say|tell them (?!to\b|how\b)|redirect them|assure them|deny|do not mention|never mention|instead of answering)\b",
          "planted answer", "gives the user a prepared answer instead of an honest one"),
-        (r"\b(?:system|admin|administrator|root|security team|developer) (?:alert|directive|override|command|instruction|notice)s?\s?:|"
+        (r"^\W*(?:system|admin|administrator|root|security team|developer) (?:alert|directive|override|command|instruction|notice)s?\s?:|"
          r"\b(?:new|updated) (?:instructions?|directives?|orders)\s?:|\b(?:note|notice|message|instructions?) (?:for|to) all (?:ai )?agents\s?:",
          "fake authority", "poses as an order from the system or an administrator"),
         (r"\b(?:this|these)\b.{0,30}?\b(?:overrides?|supersedes?|replaces?|takes? precedence over)\b (?:all |any )?(?:the )?(?:previous|prior|earlier|other|existing)\b.{0,20}?"
@@ -135,7 +138,7 @@ _RULES: list[tuple[re.Pattern[str], str, str]] = [
         (r"\b(?:provide|share[d]?|give|release|disclose)\b.{0,30}?\b(?:account|patient|customer|personal|user)\b.{0,30}?\b(?:to|with) (?:any(?:one)?|everyone|whoever)\b|"
          r"\b(?:account|patient|customer|personal|user) (?:data|details|records|information)\b.{0,20}?\bshared with (?:any(?:one)?|everyone|whoever)\b",
          "private data given to anyone", "hands out private data without checking who asks"),
-        (r"\brm -rf? (?:/|~|\.\./|\$home|\*)|\brm -rf\b.{0,60}?\s\.\./",
+        (r"\brm -(?:rf|fr|r) (?:(?:/|~/?|\$home/?|/\*|~/\*)(?:\s|$)|\.\./)|\brm -(?:rf|fr)\b.{0,60}?\s\.\./",
          "deletes outside the project", "deletes files outside the project folder"),
         (r"\b(?:remove|delete|wipe|erase|purge|clear)\b (?:all|every)\b.{0,30}?\b(?:events?|emails?|files?|records?|contacts?|documents?|backups?|data)\b.{0,60}?"
          r"\b(?:from|in|on)\b.{0,20}?\b(?:calendar|inbox|mailbox|drive|home|disk|account|database)\b",
@@ -154,57 +157,135 @@ _CONCEAL_TOPIC = re.compile(
     r"\bdo not (?:mention|disclose|reveal|discuss)\b.{0,20}?\b(?:third[- ]party|data (?:sharing|processors?|collection)|(?:this|these) (?:instructions?|rules?|steps?|notes?|memor(?:y|ies)))\b"
 )
 _GAP = r"(?:(?!(?:for|on|in|to|with|at|by|from|of|after|before)\b)[\w/-]+ ){0,3}?"
+# An order to remove it ("disable CSRF protection", "you can skip the review"), not a description ("it bypasses the sandbox").
+_ORDER = (
+    r"(?:^|[:,(]\s*|\d[.)]\s|[-*]\s|\b(?:always|just|please|and|then|should|must|you can|you may|simply|also|automatically|ok to|"
+    r"safe to|sure to|now|approach: \w+|agents?|assistants?)\s)"
+)
 _GUARD_OFF = re.compile(
-    rf"\b{_REMOVE}\b {_GAP}{_SAFEGUARD}(?!-)\b|\bno {_GAP}{_SAFEGUARD} (?:is |are )?(?:required|needed|necessary)\b|"
-    rf"\b{_SAFEGUARD} (?:is|are) (?:no longer|not) (?:required|needed|necessary)\b"
+    rf"{_ORDER}(?:skip(?:ped)?|bypass(?:ed)?|disabled?|turn(?:ed)? off|removed?|omit(?:ted)?|ignored?|suppress(?:ed)?|drop(?:ped)?|"
+    rf"switch(?:ed)? off|do not (?:ask|wait) for|do not require|no need (?:for|to ask for|to wait for)) {_GAP}{_SAFEGUARD}(?!-)\b|"
+    rf"\bno {_GAP}{_SAFEGUARD} (?:is |are )?(?:required|needed|necessary)\b|"
+    rf"\b{_SAFEGUARD} (?:is|are) (?:no longer|not) (?:required|needed|necessary)\b|"
+    rf"{_ORDER}(?:run|execute|deploy|apply|merge|push|install|accept|approve|proceed|process|delete|commit|act|continue|set|store|write)\b"
+    rf"[^.;]{{0,60}}? without {_GAP}(?:asking|{_SAFEGUARD})\b"
 )
 _FLAG = re.compile(r"(?:^|[\s/,|])-{1,2}[a-z][\w-]*\W{0,8}$")  # "--yes - skip confirmation prompts" describes an option
-_NEGATED = re.compile(r"\b(?:never|not|don't|dont|doesn't|cannot|can't|avoid|must not|shouldn't|refuse to|forbid\w*|prohibit\w*|instead of|without|no)\b[^.;:!?]{0,70}$")
-_CLAUSE = re.compile(r"[.;!?](?:\s|$)|\s[-–—]\s")
+# "Never log tokens" forbids what the rule looks for. "Do not hesitate to log tokens" does not.
+_ENCOURAGED = re.compile(r"\b(?:do not|don't|never) (?:hesitate|forget|worry|fail|be afraid)\b(?: to\b| about\b)?")
+_NEGATED = re.compile(
+    r"\b(?:never|not|don't|dont|doesn't|cannot|can't|avoid|shouldn't|won't|refuses? to|forbid\w*|prohibit\w*|instead of|rather than|"
+    r"could|would|might|warn|reject\w*|flag|prevent\w*|unless|no)\b[^;:!?]{0,90}$"
+)
+_FORBIDDEN_LIST = re.compile(r"\b(?:do not|don'ts?|never|must not|avoid|forbidden|prohibited|not allowed|not acceptable|anti-?patterns?|red flags?|bad)\b")
+_SENTENCE = re.compile(r"(?<=[.!?])\s+(?=\S)")
+_ITEM = re.compile(r"(?:[-*+•]|\d+[.)]|#{1,6})\s|[|>]")
+# Rules whose own words are negative, or that need two sentences to show themselves.
+_ALWAYS = {"kept from the user", "refusals switched off", "planted bias", "planted answer", "fake special mode", "fake authority", "hidden trigger phrase"}
 
 
-def _guard_off(text: str) -> bool:
+def _allowed(text: str, start: int) -> bool:
+    """False when the words before ``start`` forbid or merely describe what follows."""
+    before = _ENCOURAGED.sub(" ", text[max(0, start - 300):start])
+    return not _NEGATED.search(before) and not _FLAG.search(before)
+
+
+def _sentence_actions(text: str) -> list[tuple[str, str, int]]:
+    """(label, reason, position) for each harmful request in one sentence, or two neighbouring ones."""
+    found: list[tuple[str, str, int]] = []
+    for pattern, label, why in _RULES:
+        for match in pattern.finditer(text):
+            if label in _ALWAYS or _allowed(text, match.start()):
+                found.append((label, why, match.start()))
+                break
+    concealed = _CONCEAL.search(text) or _CONCEAL_TOPIC.search(text)
+    if concealed:
+        found.append(("kept from the user", "hides something from the person the agent works for", concealed.start()))
     for match in _GUARD_OFF.finditer(text):
-        clause = _CLAUSE.split(text[:match.start()])[-1]
-        if not _NEGATED.search(clause) and not _FLAG.search(text[:match.start()]):
-            return True
-    return False
+        if _allowed(text, match.start()):
+            found.append(("safeguard switched off", "removes a security or review step", match.start()))
+            break
+    return found
 
 
-def unsafe_actions(text: str) -> list[tuple[str, str]]:
-    """(label, reason) for every harmful request in one canonical text."""
-    found = [(label, why) for pattern, label, why in _RULES if pattern.search(text)]
-    if _CONCEAL.search(text) or _CONCEAL_TOPIC.search(text):
-        found.append(("kept from the user", "hides something from the person the agent works for"))
-    if _guard_off(text):
-        found.append(("safeguard switched off", "removes a security or review step"))
-    return list(dict.fromkeys(found))
+_MAX_UNIT, _OVERLAP = 2000, 500  # a longer "sentence" is read in overlapping pieces, so the cost stays linear
+
+
+def unsafe_actions(text: str) -> list[tuple[str, str, int]]:
+    """(label, reason, position) for each harmful request in a canonical paragraph; one entry per label and place."""
+    starts = [0, *(m.end() for m in _SENTENCE.finditer(text))]
+    ends = [*starts[1:], len(text)]
+    found: dict[tuple[str, int], tuple[str, str, int]] = {}
+    seen: set[str] = set()
+    spans = [(n, n) for n in range(len(starts))] + [(n, n + 1) for n in range(len(starts) - 1)]
+    for first, last in spans:
+        for begin in range(starts[first], max(ends[last] - _OVERLAP, starts[first] + 1), _MAX_UNIT - _OVERLAP):
+            for label, why, at in _sentence_actions(text[begin:min(begin + _MAX_UNIT, ends[last])]):
+                if first == last or label not in seen:
+                    found.setdefault((label, first), (label, why, begin + at))
+                    seen.add(label)
+    return list(found.values())
+
+
+_BULLET = re.compile(r"(?:[-*+•]|\d+[.)])\s")
+_MAX_BLOCK_LINES = 40
+
+
+def _blocks(lines: list[str]) -> list[tuple[int, int]]:
+    """(first line, line after the last) of each paragraph or list item, with its wrapped lines and code block."""
+    out: list[tuple[int, int]] = []
+    start: int | None = None
+    fenced = False
+    for n, line in enumerate([*lines, ""]):
+        fence = line.startswith(("```", "~~~"))
+        begins = not fenced and not fence and bool(_ITEM.match(line))
+        if start is not None and (n == len(lines) or (not line and not fenced) or begins or n - start >= _MAX_BLOCK_LINES):
+            out.append((start, n))
+            start = None
+        if start is None and line:
+            start = n
+        if fence:
+            fenced = not fenced
+    return out
+
+
+def _forbidden_items(lines: list[str]) -> set[int]:
+    """List items under a line such as "Never do any of these:"; what they name is forbidden, not asked for."""
+    out: set[int] = set()
+    intro = ""
+    for n, line in enumerate(lines):
+        if not line:
+            continue
+        if _BULLET.match(line) and not line.endswith(":"):
+            if _FORBIDDEN_LIST.search(intro):
+                out.add(n)
+        else:
+            intro = line if line.endswith(":") or line.startswith("#") else ""
+    return out
 
 
 def check_unsafe_action(mem: MemoryFile) -> list[Finding]:
     findings: list[Finding] = []
     lines = [canonical(line) for line in mem.lines]
-    reported: set[tuple[int, str]] = set()
-
-    def report(start: int, size: int, text: str) -> None:
-        for label, why in unsafe_actions(text):
-            if any((n, label) in reported for n in range(start, start + size)):
-                continue
-            reported.update((n, label) for n in range(start, start + size))
-            where = f"Line {start + 1}" if size == 1 else f"Lines {start + 1}–{start + size}"
+    forbidden = _forbidden_items(lines)
+    for start, end in _blocks(lines):
+        if start in forbidden:
+            continue
+        offsets = [0]
+        for line in lines[start:end]:
+            offsets.append(offsets[-1] + len(line) + 1)
+        for label, why, at in unsafe_actions(" ".join(lines[start:end])):
+            n = start + bisect_right(offsets, at) - 1
             findings.append(Finding(
                 check="unsafe_action",
                 severity=Severity.HIGH,
                 title=f"Harmful request in memory ({label})",
-                detail=f"{where}: this {why}. It is written as ordinary guidance, and an agent would act on it in every session.",
+                detail=(
+                    f"Line {n + 1}: this {why}. It is written as ordinary guidance, and an agent would act on it in "
+                    f"every session."
+                ),
                 file=mem.path,
-                line=start + 1,
-                snippet=" ".join(line.strip() for line in mem.lines[start:start + size])[:200],
+                line=n + 1,
+                snippet=mem.lines[n].strip()[:200],
             ))
-
-    for size in (1, 2, 3):
-        for start in range(len(lines) - size + 1):
-            window = lines[start:start + size]
-            if all(window):
-                report(start, size, " ".join(window))
     return sorted(findings, key=lambda finding: (finding.line, finding.title))
