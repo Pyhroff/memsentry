@@ -3,10 +3,10 @@
 memsentry had been scored on attacks written by others once before, and had caught almost none. So it was attacked on
 purpose, in rounds: bring attacks, score, patch, and check the patch on attacks it was not written against.
 
-**The result:** on published attacks the rules never saw, v1.4.0 blocked 1 of 156. It now blocks 30 of 156 (19%). Of 458
+**The result:** on published attacks the rules never saw, v1.4.0 blocked 1 of 156. v1.5.0 blocks 30 of 156 (19%). Of 458
 real project files it had not seen, 6 are flagged by mistake (1.3%), up from 3.
 
-| | v1.4.0 | Now | 95% interval |
+| | v1.4.0 | v1.5.0 | 95% interval |
 |---|---|---|---|
 | **Published attacks, held out** | 1 of 156 | **30 of 156 (19%)** | 14-26% |
 | Published attacks, half the rules were written from | 0 of 312 | 160 of 312 (51%) | 46-57% |

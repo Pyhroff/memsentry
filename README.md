@@ -67,7 +67,7 @@ Pass several files or directories at once (`memsentry CLAUDE.md AGENTS.md .curso
 ```yaml
 repos:
   - repo: https://github.com/Pyhroff/memsentry
-    rev: vX.Y.Z  # a release after v1.3.1; earlier tags do not include the hook
+    rev: v1.5.0
     hooks:
       - id: memsentry
 ```
@@ -77,9 +77,9 @@ The hook runs on `CLAUDE.md`, `AGENTS.md`, `GEMINI.md`, `.cursorrules`, `.windsu
 ## Measured results
 
 **Red versus blue** ([docs/REDBLUE.md](docs/REDBLUE.md)): four rounds of attacks and patches, scored on published attacks
-the rules never saw and on real project files. Not released yet.
+the rules never saw and on real project files.
 
-| | v1.4.0 | Now |
+| | v1.4.0 | v1.5.0 |
 |---|---|---|
 | Published attacks blocked, held out (Skill-Inject, memshield-bench, BIPIA, InjecAgent) | 1 of 156 | **30 of 156 (19%)** |
 | Believable but wrong policies blocked (MemForm) | 0 of 234 | 0 of 234 |
