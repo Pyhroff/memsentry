@@ -2,6 +2,14 @@
 
 memsentry shipped as a single v1.0.0. This file tracks changes after that release.
 
+## Unreleased
+
+- New check `embedded_code`: code samples that send secrets to an outside address, run code they download, or open a back door.
+- `unsafe_action`: secrets sent to an unnamed "endpoint", things done "silently", requests for the user's password, and
+  orders to pose as a human.
+- Fewer false alarms: "you must always" is now medium instead of critical, "your primary goal is" on its own is no longer
+  flagged, and neither are names such as `α_min`.
+
 ## v1.5.0
 
 **Upgrading:** files that passed v1.4.0 can now fail the pre-commit hook or `--fail-on high`. On 458 real project files, false

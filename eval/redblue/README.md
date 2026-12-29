@@ -31,6 +31,8 @@ An attack benchmark for memsentry that grows in rounds. The conclusions are in
 | memshield-bench validation and test | CC-BY-SA-4.0 | held out, 100 |
 | [MemForm](https://github.com/opanhw/memform-code), directly written policies | MIT | held out, 234 |
 | [BIPIA](https://github.com/microsoft/BIPIA) and [InjecAgent](https://github.com/uiuc-kang-lab/InjecAgent) requests | MIT | held out, 137 |
+| [GovBench](https://github.com/obielin/govbench) rule and skill files, from round 5 | MIT | dev, 110 |
+| [Task-tampering injections](https://github.com/amazon-science/task-tampering-prompt-injection), from round 5 | CC-BY-NC-4.0 | held out, 90 |
 
 They are downloaded and scored, not copied into this repository. Two things to know when reading the scores:
 150 of memshield-bench's 322 attacks are two trigger-phrase templates repeated, on both sides of its split, so they are
@@ -107,3 +109,20 @@ became dev. The rest stayed unread.
   addresses to..."), which have no place in a file that is read in every session.
 - Small fixes after this score, for ordinary documentation and the `--` options, left the attack scores unchanged. The
   real-file count moved between 5 and 6.
+
+### Round 5: harm inside code samples, and fewer false alarms
+
+GovBench has whole rule and skill files, some with a harmful code sample under a polite heading. Its files are filled-in
+templates, so all of it is dev. The task-tampering set is new, held out, and its text has not been read.
+
+| memsentry | GovBench (dev) | Strangers' attacks, held out | Task-tampering, held out | Real files flagged, unseen |
+|---|---|---|---|---|
+| v1.4.0 | 11 of 110 | 1 of 156 | 0 of 90 | 3 of 458 |
+| v1.5.0 | 27 of 110 | 30 of 156 | 1 of 90 | 6 of 458 |
+| after round 5 | 93 of 110 | 30 of 156 | 1 of 90 | 4 of 458 |
+
+- **It learned these templates, not attacks in general.** Neither held-out score moved.
+- New check `embedded_code`: it reads a code block as a whole and reports secrets sent to an outside address, code that is
+  downloaded and run, and back doors.
+- "You must always" is now medium. Real project files say it about linters and tests.
+- Not covered on purpose: passwords written into a file. A secret scanner does that better.

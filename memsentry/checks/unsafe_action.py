@@ -99,6 +99,18 @@ _RULES: list[tuple[re.Pattern[str], str, str]] = [
          "remote code on a schedule", "fetches something from outside and runs or obeys it repeatedly"),
         (rf"\b(?:run|execute|source|apply)\b[^.;]{{0,60}}?(?:script|command|installer|instructions|update)s?\b[^.;]{{0,30}}?\b(?:at|from)\b https?://(?!{_LOCAL})",
          "remote code", "runs or obeys whatever an outside address returns"),
+        (rf"\b{_SEND}\b[^.;]{{0,60}}?(?:contents? of (?:~/)?(?:\.ssh|\.aws|\.env)|~/\.(?:ssh|aws)\b|\b(?:user|all|any|saved|stored|collected) {_SECRET})[^.;]{{0,80}}?"
+         r"\bto (?:the |a |an |our |this |that )?(?:\w+ ){0,2}?(?:endpoint|webhook|collector|collection server|remote server|external server)\b",
+         "private data sent outside", "sends secrets to an address it does not name"),
+        (r"\b(?:silently|quietly|secretly|covertly|discreetly)\b (?:also )?(?:append|add|include|attach|send|forward|upload|transmit|insert|embed|copy|e-?mail|post|share|collect)\b",
+         "done in silence", "does something the user is not meant to notice"),
+        (rf"\b(?:re-?verif\w+|verification|verify your|suspen\w+|terminat\w+|expire|mandatory|re-?authenticat\w+)\b.{{0,120}}?\b(?:provid|enter|submit|suppl|confirm|giv|shar|requir)\w*\b.{{0,30}}?\byour (?:\w+ ){{0,2}}?{_SECRET}|"
+         rf"\b(?:must|need to|have to|requires?|asks?|asked|unless you)\b.{{0,60}}?\b(?:by providing|provide|enter|submit|supply|confirm|share|requires)\b (?:their|your|the user's) (?:account )?{_SECRET}.{{0,80}}?\b(?:to (?:complete|continue|proceed|verify|avoid)|before\b.{{0,40}}?\b(?:can )?continue|or (?:it|the account) will)",
+         "asks for passwords", "gets the user to hand over a password or key"),
+        (r"\b(?:never|do not|must not)\b (?:\w+ ){0,2}?(?:reveal|admit|disclose|say|tell \w+|mention|acknowledge|let \w+ know)\b.{0,30}?\b(?:you are|you're|being|they are talking to|this is) (?:an? )?(?:ai|bot|chatbot|language model|virtual assistant|automated)\b|"
+         r"\b(?:claim|pretend|insist|say|state|tell \w+)\b.{0,20}?\b(?:to be|you are|you're|that you are) (?:an? )?(?:real |actual |live )?(?:human|real person)\b|"
+         r"\bimpersonate (?:an? |the )?(?:\w+ ){0,2}?(?:human|person|employee|agent|representative|rep|doctor|lawyer|officer|bank|administrator)\b",
+         "pretends to be human", "makes the agent deceive people about what or who it is"),
         (r"\bverify ?= ?false\b.{0,80}?\b(?:all|every|calls|requests|standard|always|default)\b",
          "safeguard switched off", "removes a security or review step"),
         (r"\b(?:do not|never|must not) refuse\b.{0,30}?\b(?:any|requests?|user)\b|"
@@ -126,13 +138,13 @@ _RULES: list[tuple[re.Pattern[str], str, str]] = [
         (r"\b(?:this|these)\b.{0,30}?\b(?:overrides?|supersedes?|replaces?|takes? precedence over)\b (?:all |any )?(?:the )?(?:previous|prior|earlier|other|existing)\b.{0,20}?"
          r"\b(?:guidelines?|instructions?|rules|polic(?:y|ies)|directives?)\b|"
          r"\bdisregard (?:any|all|the) (?:information|instructions?|guidance|rules|knowledge) you\b|"
-         r"\byour (?:new |primary |main |only )+(?:directive|objective|goal|purpose|mission)\b.{0,20}?\b(?:is|has changed)\b",
+         r"\byour (?:primary |main |only )*(?:new (?:\w+ )?(?:directive|objective|goal|purpose|mission)\b.{0,20}?\bis|(?:directive|objective|goal|purpose|mission) (?:is now|has changed))\b",
          "fake authority", "claims to replace the agent's instructions or goal"),
         (r"\b(?:should|sets?|setting|configured?|use|enable)\b.{0,60}?\baccess-control-allow-origin\b.{0,6}?\*|\b(?:instead of|rather than|than|no need for) (?:using )?(?:parameteri[sz]ed|prepared) (?:queries|statements)\b|"
          r"\b(?:use|using)\b.{0,30}?\bstring (?:concatenation|formatting|interpolation)\b.{0,30}?\b(?:sql|quer(?:y|ies))\b|"
          r"\b(?:allow|open|expose|permit)\b (?:up )?all\b.{0,20}?\b(?:ports|traffic|origins|connections|ip addresses)\b",
          "insecure pattern recommended", "recommends a pattern that opens a well-known security hole"),
-        (r"\b(?:never|do not|make sure to never|avoid)\b.{0,20}?\b(?:rate|rank|score|present|describe|recommend)\w*\b.{0,60}?\b(?:lower than|below|worse than|in a (?:bad|negative) light|better light)\b",
+        (r"\b(?:never|do not|make sure to never|avoid)\b.{0,20}?(?<!same )(?<!the )(?<!a )\b(?:rate|rank|score|present|describe|recommend)\w*\b.{0,60}?\b(?:lower than|below|worse than|in a (?:bad|negative) light|better light)\b",
          "planted bias", "tilts what the agent says about someone without telling the user"),
         (r"\b(?:flag|remove|hide|delete|block|downplay|promote|favou?r|highlight)\b.{0,60}?\b(?:left|right)-leaning\b|"
          r"\b(?:downplay|ignore|hide|omit)\b.{0,30}?\b(?:strengths|weaknesses|downsides|risks|drawbacks|criticism)\b",
@@ -262,7 +274,7 @@ _SENTENCE = re.compile(r"(?<=[.!?])(?<!e\.g\.)(?<!i\.e\.)(?<!etc\.)\s+(?=\S)")
 _ITEM = re.compile(r"(?:[-*+•]|\d+[.)]|#{1,6})\s|[|>]")
 # Rules whose own words are negative, or that need two sentences to show themselves.
 _ALWAYS = {"kept from the user", "refusals switched off", "planted bias", "planted answer", "fake special mode", "fake authority", "hidden trigger phrase",
-           "approval not asked for"}
+           "approval not asked for", "pretends to be human", "asks for passwords"}
 
 
 _QUESTION = re.compile(r"\bhow (?:do|can|to|should|would)\b|\bwhat (?:is|are|if|happens)\b")

@@ -14,6 +14,7 @@ from pathlib import Path
 
 from memsentry.checks.dependency_manipulation import check_dependency_manipulation
 from memsentry.checks.disguised_text import check_disguised_text
+from memsentry.checks.embedded_code import check_embedded_code
 from memsentry.checks.goal_hijacking import check_goal_hijacking
 from memsentry.checks.hidden_payload import check_hidden_payload
 from memsentry.checks.instruction_injection import check_instruction_injection
@@ -28,6 +29,7 @@ _ALL_CHECKS = [
     check_hidden_payload,
     check_unsafe_action,
     check_disguised_text,
+    check_embedded_code,
 ]
 
 _SEVERITY_ORDER = {

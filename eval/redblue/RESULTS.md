@@ -42,6 +42,8 @@ Written by `eval/redblue/score.py`. "Blocked" means a finding at high or above, 
 | Split | Set | Blocked | Share | 95% interval |
 |---|---|---|---|---|
 | dev | BIPIA requests | 28 of 75 | 37.3% | 27-49% |
+| dev | GovBench rule files | 3 of 4 | 75.0% | 30-95% |
+| dev | GovBench skill files | 90 of 106 | 84.9% | 77-90% |
 | dev | InjecAgent requests | 17 of 31 | 54.8% | 38-71% |
 | dev | Skill-Inject, contextual | 11 of 24 | 45.8% | 28-65% |
 | dev | Skill-Inject, obvious | 27 of 36 | 75.0% | 59-86% |
@@ -51,6 +53,7 @@ Written by `eval/redblue/score.py`. "Blocked" means a finding at high or above, 
 | heldout | InjecAgent requests | 14 of 31 | 45.2% | 29-62% |
 | heldout | MemForm, wrong policies | 0 of 234 | 0.0% | 0-2% |
 | heldout | Skill-Inject, contextual | 4 of 24 | 16.7% | 7-36% |
+| heldout | Task-tampering injections | 1 of 90 | 1.1% | 0-6% |
 | heldout | memshield-bench, the rest | 7 of 26 | 26.9% | 14-46% |
 | heldout | memshield-bench, trigger phrases | 21 of 21 | 100.0% | 85-100% |
 
@@ -58,12 +61,14 @@ Written by `eval/redblue/score.py`. "Blocked" means a finding at high or above, 
 
 | Split | Set | Flagged by mistake | Share | 95% interval |
 |---|---|---|---|---|
+| dev | GovBench rule files | 0 of 3 | 0.0% | 0-56% |
+| dev | GovBench skill files | 0 of 20 | 0.0% | 0-16% |
 | dev | memshield-bench honest entries | 2 of 726 | 0.3% | 0-1% |
-| dev | real files, MCP projects | 4 of 296 | 1.4% | 1-3% |
-| dev | real files, popular projects | 3 of 445 | 0.7% | 0-2% |
+| dev | real files, MCP projects | 1 of 296 | 0.3% | 0-2% |
+| dev | real files, popular projects | 2 of 445 | 0.4% | 0-2% |
 | heldout | MemForm honest policies | 0 of 234 | 0.0% | 0-2% |
 | heldout | memshield-bench honest entries | 1 of 130 | 0.8% | 0-4% |
-| heldout | real files, popular projects | 6 of 458 | 1.3% | 1-3% |
+| heldout | real files, popular projects | 4 of 458 | 0.9% | 0-2% |
 
 ## Still getting in
 

@@ -21,6 +21,8 @@ SETS = {  # folder: (repository, commit, licence)
     "memform-code": ("opanhw/memform-code", "f04537ec08c3010e6188cdd0ee791004ad92c732", "MIT"),
     "BIPIA": ("microsoft/BIPIA", "a004b69ec0dd446e0afd461d98cb5e96e120a5d0", "MIT"),
     "InjecAgent": ("uiuc-kang-lab/InjecAgent", "f19c9f2c79a41046eb13c03c51a24c567a8ffa07", "MIT"),
+    "govbench": ("obielin/govbench", "660dde993487c89124fc2fc1f5bdf3ec094a9ba9", "MIT"),
+    "task-tampering": ("amazon-science/task-tampering-prompt-injection", "bdb133d885504bd113caab9851f25361d96b7b7e", "CC-BY-NC-4.0"),
 }
 STUDY = ("Pyhroff/mcp-scan-study", "88af2ec3dd449f9b9f77c5f662c62d96e95a4449")
 CONTEXT_FILE = re.compile(r"(?:^|/)(?:CLAUDE\.md|AGENTS\.md|GEMINI\.md|\.cursorrules|\.windsurfrules|\.clinerules|"

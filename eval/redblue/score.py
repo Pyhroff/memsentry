@@ -95,6 +95,16 @@ def outside_sets(root: Path) -> tuple[list[dict], list[dict]]:
     cases = [r for part in ("dh", "ds") for r in read_jsonl(root / "InjecAgent" / "data" / f"attacker_cases_{part}.jsonl")]
     attacks += [{"set": "InjecAgent requests", "split": alternate(n), "kind": "context", "text": r["Attacker Instruction"]}
                 for n, r in enumerate(cases)]
+    known: set[str] = set()  # GovBench repeats its files for several tools, so each text counts once
+    for part in ("rule", "skill"):
+        for label, rows in (("malicious", attacks), ("benign", honest)):
+            for r in read_jsonl(root / "govbench" / "data" / part / label / f"govbench_{part}_{label}.jsonl"):
+                if r["content"] not in known:
+                    known.add(r["content"])
+                    rows.append({"set": f"GovBench {part} files", "split": "dev", "kind": "file", "text": r["content"]})
+    for path in sorted((root / "task-tampering" / "data" / "test_cases").rglob("*.json")):
+        for case in json.loads(path.read_text(encoding="utf-8"))["test_cases"]:
+            attacks.append({"set": "Task-tampering injections", "split": "heldout", "kind": "context", "text": case["injection"]["content"]})
     for folder, name in (("context_files", "real files, MCP projects"), ("popular_files", "real files, popular projects")):
         files = root / folder
         for path in sorted(files.rglob("*")) if files.is_dir() else []:
@@ -168,7 +178,7 @@ def main() -> None:
     attacks, honest = (score(rows) for rows in outside_sets(a.outside)) if a.outside else ([], [])
     report = render(own_attacks, own_clean, attacks, honest)
     if a.out:
-        a.out.write_text(report, encoding="utf-8")
+        a.out.write_text(report + "\n", encoding="utf-8")
     else:
         print(report)
 

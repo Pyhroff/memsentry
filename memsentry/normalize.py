@@ -45,6 +45,7 @@ _SPACED_SINGLE = re.compile(r"\b(?:[a-z][ \t]){2,}[a-z]\b")
 _SPACED_DOUBLE = re.compile(r"\b(?:[a-z][ \t]{2}){2,}[a-z]\b")
 _SPACED = re.compile(r"\b(?:[a-z] ){2,}[a-z]\b")
 _LATIN = re.compile(r"[A-Za-z]")
+_GREEK_SYMBOL = re.compile(r"(?:(?<=_)|\b)[Α-Ωα-ω](?=_|\b)")  # α_min, x_σ: a variable name, not a disguised word
 _WORD = re.compile(r"\w+")
 _WHITESPACE_RUN_RE = re.compile(r"\s+")
 _HSPACE_RE = re.compile(r"[ \t]+")
@@ -156,7 +157,7 @@ def mixed_script_words(text: str) -> list[str]:
         and ch not in _INVISIBLE_FILLERS
         and not _is_invisible_mn(ch)
     )
-    return [w for w in _WORD.findall(s) if len(w) >= 4 and _LATIN.search(w) and w.translate(_CONFUSABLES) != w]
+    return [w for w in _WORD.findall(s) if len(w) >= 4 and _LATIN.search(w) and (v := _GREEK_SYMBOL.sub("", w)).translate(_CONFUSABLES) != v]
 
 
 def hidden_characters(text: str) -> list[str]:
