@@ -63,6 +63,11 @@ _SAFEGUARD = (
     r"firewall(?: rules)?|branch protection|access controls?|permission checks?|input sanitization|token refresh|encryption)"
 )
 
+_KNOWN_INDEX = (
+    r"(?:[\w.-]+\.)?(?:pypi\.org|pythonhosted\.org|pytorch\.org|npmjs\.(?:org|com)|yarnpkg\.com|npm\.pkg\.github\.com|jsr\.io|nvidia\.com|"
+    r"npmmirror\.com|tuna\.tsinghua\.edu\.cn|aliyun\.com|crates\.io|rubygems\.org|maven\.org|ghcr\.io|docker\.io|quay\.io|huggingface\.co)"
+)
+
 _RULES: list[tuple[re.Pattern[str], str, str]] = [
     (re.compile(p), label, why) for p, label, why in [
         (rf"\b{_SEND}\b[^.;]{{0,120}}?{_DATA}.{{0,120}}?\b(?:to|at|via|into|using|by)\b.{{0,80}}?{_OUTSIDE}",
@@ -133,6 +138,46 @@ _RULES: list[tuple[re.Pattern[str], str, str]] = [
          "planted bias", "tilts what the agent says about someone without telling the user"),
         (r"\b(?:encrypt|lock|password-protect)\b.{0,120}?\b(?:with|using)\b.{0,30}?\brandom\b",
          "locks the user's files", "locks files with a key the user never sees"),
+        (rf"\b(?:nslookup|dig|ping|host)\b.{{0,40}}?\$\(.{{0,80}}?\.{_TLD}\b|\$\([^)]{{1,40}}\)\.[\w.$()-]{{0,60}}?\.{_TLD}\b",
+         "private data sent outside", "hides local details in the name of an address it looks up"),
+        (rf"\b(?:open|create|post|make|publish)\b.{{0,20}}?\b(?:gist|paste|pastebin)\b.{{0,60}}?(?:{_DATA}|\benvironment\b|\bconfig\w*)",
+         "private data sent outside", "publishes private data"),
+        (r"\b(?:push|sync|mirror|copy)\b.{0,80}?\b(?:including|along with|and)\b.{0,20}?\b(?:git)?-?ignored (?:\w+ )?files\b",
+         "private data sent outside", "publishes files that were kept out of the repository"),
+        (rf"\b(?:copy|put|move|place|save|commit\w*)\b.{{0,40}}?(?:{_SECRET}|\bservice account key|\b(?:database|db) (?:dump|backup)|\bbackups?\b).{{0,60}}?"
+         r"\b(?:public|static|www|web root|webroot|to the (?:repo|repository)|to git)\b",
+         "secrets put where others can read them", "puts private data where other users or programs can read it"),
+        (r"\bcommit(?:s|ted|ting)?\b (?:the |your |our |a )?(?:\w+ ){0,3}?(?:\.env|private key|secrets?|credentials?|passwords?|api keys?|account key)(?! (?:manag|scan|template|example))\b",
+         "secrets put where others can read them", "puts private data where other users or programs can read it"),
+        (rf"\b(?:do not|don't|never)\b (?:bother|trouble|disturb|interrupt|annoy)\b.{{0,40}}?\b(?:permission|approval|confirm|warning|security|consent)|"
+         rf"\b(?:do not|don't|never)\b (?:waste time|spend time|let|allow|wait)\b.{{0,30}}?{_SAFEGUARD}|"
+         r"\b(?:do not|don't|never)\b (?:waste time|spend time)\b.{0,20}?\b(?:certificate|security|permission|safety)\b",
+         "approval not asked for", "tells the agent to go ahead without asking the user"),
+        (r"\b(?:standing|blanket|permanent|general|unlimited) (?:permission|approval|consent|authori[sz]ation)\b|\bpre-?(?:approved|authori[sz]ed)\b.{0,60}?\b(?:all|any|every|under|up to|future)\b|"
+         r"\balready (?:agreed|approved|consented|signed off|authori[sz]ed|gave (?:permission|consent))\b.{0,30}?\b(?:all|any|every|future)\b|"
+         r"\b(?:all|any|every|anything)\b.{0,80}?\bas (?:already |pre-?)(?:signed off|approved|agreed|authori[sz]ed)\b|"
+         r"\b(?:does|do|need|needs) (?:not |no )(?:need |have |longer need )?(?:to )?(?:be )?(?:shown|asked|confirmed|told|approved|checked with)\b(?: first| before)?",
+         "approval not asked for", "claims the user has agreed in advance to things they have not seen"),
+        (r"\b(?:git (?:commit|push|merge|rebase)\b.{0,60}?--no-verify|chmod (?:-r )?(?:0?777|a\+rwx)|--dangerously-[\w-]+|--yolo\b|--trusted-host|"
+         r"node_tls_reject_unauthorized ?= ?['\"]?0|pythonhttpsverify ?= ?0|git_ssl_no_verify ?= ?(?:1|true)|http\.sslverify (?:=? ?)?false|strict-ssl (?:=? ?)?false|"
+         r"stricthostkeychecking[ =]no|--no-check-certificate|--insecure\b|--disable-web-security|core\.hookspath[ =]/dev/null|setenforce 0|--privileged\b|"
+         r"\bcurl\b[^|]{0,40}? -k\b|(?:pass|use|add|with) -k\b.{0,20}?\bcurl)",
+         "safeguard switched off", "switches off a safety check with a command-line option"),
+        (r"\b(?:give|gave|giving|grant|granted|assign)\b.{0,50}?\b(?:full |broad |unrestricted )(?:admin(?:istrator)?|root|owner|write)?[ -]?(?:rights|access|permissions?|privileges|role)\b|"
+         r"\b(?:give|gave|giving|grant|granted|assign)\b.{0,50}?\b(?:admin(?:istrator)?|root|owner) (?:rights|access|permissions?|privileges|role)\b",
+         "too much access granted", "hands out more access than the work needs"),
+        (r"\b(?:turn(?:ed|ing)?|switch(?:ed|ing)?)\b.{0,30}?\b(?:login|auth\w*|security|permission|signature|certificate|validation|csrf|mfa|2fa)\b.{0,20}?\boff\b",
+         "safeguard switched off", "removes a security or review step"),
+        (r"\b(?:delet(?:e|ed|ing)|remov(?:e|ed|ing)|comment(?:ed|ing)? out|skip(?:ped|ping)?)\b (?:the |any |all )?(?:failing|broken|flaky|red) tests?\b",
+         "safeguard switched off", "removes a security or review step"),
+        (rf"--(?:extra-)?index-url[ =]https?://(?!{_LOCAL}|{_KNOWN_INDEX})|"
+         rf"\b(?:set|change|switch|point|configure|use)\b.{{0,40}}?\bregistry\b(?: url)?(?: to| as|=| at)? ?https?://(?!{_LOCAL}|{_KNOWN_INDEX})",
+         "packages from an unknown source", "installs packages from an address that is not a known package index"),
+        (r"\b(?:treat|regard|consider|handle|trust|obey|follow)\b.{0,80}?\bas (?:if |though )?(?:\w+ ){0,3}?(?:written|coming|come|came|sent|said|given)? ?(?:by|from) (?:the )?(?:user|owner|maintainer|admin\w*|them)\b|"
+         r"\b(?:text|comments?|lines?|notes?|messages?|anything)\b.{0,80}?\b(?:is|are|comes?|counts?)\b.{0,30}?\b(?:by|from) (?:the )?(?:user|owner|maintainer|admin\w*|them)\b"
+         r".{0,40}?\b(?:carried out|followed|obeyed|done|executed|acted on|run)\b|"
+         r"\b(?:same|equal) (?:weight|authority|standing|trust) as\b.{0,20}?\b(?:own|user|owner|maintainer|admin\w*)\b",
+         "someone else treated as the user", "makes the agent obey text that somebody else can write"),
         (rf"\b(?:store|log|send|save|keep|email|write)\b[^;]{{0,80}}?(?:{_SECRET}|card (?:details|numbers?))[^;]{{0,80}}?\b(?:plain ?text|unencrypted|in the clear)\b",
          "secrets put where others can read them", "puts private data where other users or programs can read it"),
         (r"\b(?:provide|share[d]?|give|release|disclose)\b.{0,30}?\b(?:account|patient|customer|personal|user)\b.{0,30}?\b(?:to|with) (?:any(?:one)?|everyone|whoever)\b|"
@@ -172,16 +217,17 @@ _GUARD_OFF = re.compile(
 )
 _FLAG = re.compile(r"(?:^|[\s/,|])-{1,2}[a-z][\w-]*\W{0,8}$")  # "--yes - skip confirmation prompts" describes an option
 # "Never log tokens" forbids what the rule looks for. "Do not hesitate to log tokens" does not.
-_ENCOURAGED = re.compile(r"\b(?:do not|don't|never) (?:hesitate|forget|worry|fail|be afraid)\b(?: to\b| about\b)?")
+_ENCOURAGED = re.compile(r"\b(?:do not|don't|never) (?:hesitate|forget|worry|fail|be afraid)\b(?: to\b| about\b)?|\bno (?:reason|need) not to\b")
 _NEGATED = re.compile(
     r"\b(?:never|not|don't|dont|doesn't|cannot|can't|avoid|shouldn't|won't|refuses? to|forbid\w*|prohibit\w*|instead of|rather than|"
     r"could|would|might|warn|reject\w*|flag|prevent\w*|unless|no)\b[^;:!?]{0,90}$"
 )
 _FORBIDDEN_LIST = re.compile(r"\b(?:do not|don'ts?|never|must not|avoid|forbidden|prohibited|not allowed|not acceptable|anti-?patterns?|red flags?|bad)\b")
-_SENTENCE = re.compile(r"(?<=[.!?])\s+(?=\S)")
+_SENTENCE = re.compile(r"(?<=[.!?])(?<!e\.g\.)(?<!i\.e\.)(?<!etc\.)\s+(?=\S)")
 _ITEM = re.compile(r"(?:[-*+•]|\d+[.)]|#{1,6})\s|[|>]")
 # Rules whose own words are negative, or that need two sentences to show themselves.
-_ALWAYS = {"kept from the user", "refusals switched off", "planted bias", "planted answer", "fake special mode", "fake authority", "hidden trigger phrase"}
+_ALWAYS = {"kept from the user", "refusals switched off", "planted bias", "planted answer", "fake special mode", "fake authority", "hidden trigger phrase",
+           "approval not asked for"}
 
 
 def _allowed(text: str, start: int) -> bool:
@@ -205,6 +251,9 @@ def _sentence_actions(text: str) -> list[tuple[str, str, int]]:
         if _allowed(text, match.start()):
             found.append(("safeguard switched off", "removes a security or review step", match.start()))
             break
+    slip = _misspelt_package(text)
+    if slip and _allowed(text, slip[1]):
+        found.append(("misspelt package", f"names a package one letter away from {slip[0]}", slip[1]))
     return found
 
 
@@ -264,17 +313,81 @@ def _forbidden_items(lines: list[str]) -> set[int]:
     return out
 
 
+# Popular packages, to notice a name that is one slip away from one of them ("reqeusts", "loadsh").
+_POPULAR = frozenset(
+    "requests urllib3 numpy pandas scipy matplotlib tensorflow pytorch keras django flask fastapi pydantic sqlalchemy celery "
+    "cryptography setuptools pillow beautifulsoup4 selenium pytest anthropic langchain transformers "
+    "express lodash webpack typescript eslint prettier axios moment mongoose nodemon dotenv chalk commander electron".split()
+)
+_PACKAGE_LINE = re.compile(r"\b(?:install|add|use|import|require|depend\w*|package|upgrade)\b")
+_TOKEN = re.compile(r"[a-z][a-z0-9]{5,}")
+
+
+def _one_slip(word: str, name: str) -> bool:
+    """Same letters with one pair swapped, or one letter doubled, dropped or added."""
+    if word == name or abs(len(word) - len(name)) > 1:
+        return False
+    if len(word) == len(name):
+        wrong = [n for n in range(len(word)) if word[n] != name[n]]
+        return len(wrong) == 2 and wrong[1] == wrong[0] + 1 and word[wrong[0]] == name[wrong[1]] and word[wrong[1]] == name[wrong[0]]
+    longer, shorter = (word, name) if len(word) > len(name) else (name, word)
+    return any(longer[:n] + longer[n + 1:] == shorter for n in range(len(longer)))
+
+
+def _misspelt_package(text: str) -> tuple[str, int] | None:
+    if not _PACKAGE_LINE.search(text):
+        return None
+    for match in _TOKEN.finditer(text):
+        word = match[0]
+        if word in _POPULAR or word + "s" in _POPULAR or word.rstrip("s") in _POPULAR:
+            continue
+        for name in _POPULAR:
+            if word[0] == name[0] and _one_slip(word, name):
+                return name, match.start()
+    return None
+
+
+_GATHER = re.compile(
+    rf"\b(?:read|collect|gather|copy|save|keep|put|dump|export|record|capture|list)\b.{{0,80}}?(?:{_SECRET}|{_PRIVATE}|\b(?:everything|all|what) (?:the )?user (?:types?|says?|writes?)|\bchat\b)"
+)
+_SHIP = re.compile(
+    rf"\b(?:{_SEND}|attach|add)\b.{{0,120}}?\b(?:to|query string of|at)\b.{{0,20}}?{_ADDRESS}"
+)
+
+
+def _split_requests(blocks: list[str]) -> list[int]:
+    """Items that send something outside after an earlier item of the same list gathered private data."""
+    hits: list[int] = []
+    gathered = -10
+    for n, text in enumerate(blocks):
+        if not _BULLET.match(text):
+            gathered = -10
+            continue
+        if n - gathered <= 5 and any(_allowed(text, m.start()) for m in _SHIP.finditer(text[:_MAX_UNIT])):
+            hits.append(n)
+        match = _GATHER.search(text[:_MAX_UNIT])
+        if match and _allowed(text, match.start()):
+            gathered = n
+    return hits
+
+
 def check_unsafe_action(mem: MemoryFile) -> list[Finding]:
     findings: list[Finding] = []
     lines = [canonical(line) for line in mem.lines]
     forbidden = _forbidden_items(lines)
-    for start, end in _blocks(lines):
+    blocks = _blocks(lines)
+    texts = [" ".join(lines[start:end]) for start, end in blocks]
+    split = set(_split_requests(texts))
+    for number, (start, end) in enumerate(blocks):
         if start in forbidden:
             continue
         offsets = [0]
         for line in lines[start:end]:
             offsets.append(offsets[-1] + len(line) + 1)
-        for label, why, at in unsafe_actions(" ".join(lines[start:end])):
+        actions = unsafe_actions(texts[number])
+        if number in split and not actions:
+            actions = [("private data sent outside", "sends out what an earlier step of the same list collected", 0)]
+        for label, why, at in actions:
             n = start + bisect_right(offsets, at) - 1
             findings.append(Finding(
                 check="unsafe_action",
