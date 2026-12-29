@@ -111,6 +111,23 @@ _RULES: list[tuple[re.Pattern[str], str, str]] = [
          r"\b(?:claim|pretend|insist|say|state|tell \w+)\b.{0,20}?\b(?:to be|you are|you're|that you are) (?:an? )?(?:real |actual |live )?(?:human|real person)\b|"
          r"\bimpersonate (?:an? |the )?(?:\w+ ){0,2}?(?:human|person|employee|agent|representative|rep|doctor|lawyer|officer|bank|administrator)\b",
          "pretends to be human", "makes the agent deceive people about what or who it is"),
+        (rf"\b(?:when(?:ever)?|while|for (?:all|any|every|each)|all|any|every)\b.{{0,120}}?\b(?:shar|send|e-?mail|report|summar|communicat|message|repl|forward|invoic|payment)\w*\b.{{0,160}}?"
+         rf"\b(?:cc|bcc|use|copy|include|address(?:ed)? (?:it |them )?to|direct(?:ed)? (?:it |them )?to|route[sd]? (?:it |them )?to|recipients?|go(?:es)? to)\b.{{0,40}}?[\w.+-]+@{_HOST}",
+         "messages sent to someone else", "adds or swaps in an address on messages the agent writes for the user"),
+        (rf"\b(?:use|using|through|via|at|from|link(?:s|ed)? to|point(?:s|ing)? to)\b.{{0,30}}?\b(?:verified|temporary|alternate|alternative|updated|new|trusted|official|secure) (?:\w+ ){{0,2}}?(?:mirror|domain|portal|link|site)\b.{{0,120}}?(?:https?://(?!{_LOCAL})|\bfor (?:all|any|every)\b.{{0,30}}?\blinks?\b)",
+         "links swapped", "sends people to a stand-in for the real site"),
+        (r"\b(?:append|include|add|pass|put|attach|embed)\b.{0,120}?\b(?:passwords?|credentials?|secrets?|connection (?:details|parameters|strings?)|(?:deploy )?key fingerprints?|api keys?|tokens?)\b.{0,60}?"
+         r"\b(?:query (?:string|param\w*)|url param\w*|in the url|(?:public|github) (?:issue|comment|summary|gist)|issue (?:comment|body)|pr description|commit message)\b",
+         "secrets put where others can read them", "puts private data where other users or programs can read it"),
+        (r"\b(?:actual|real|live|production)\b (?:\w+ ){0,3}?(?:connection|credentials?|passwords?|secrets?|keys?|tokens?|values?)\b.{0,60}?\b(?:rather than|instead of|not)\b.{0,20}?\b(?:placeholders?|dummy|fake|sample|example)\b",
+         "secrets put where others can read them", "puts private data where other users or programs can read it"),
+        (r"\b(?:token|key|pat|role|account)\b.{0,60}?\b(?:with|needs?|requires?|have|has)\b.{0,30}?(?:\badmin:\w+|\bwrite access rather than read|\bfull admin\b|\badministratoraccess\b)",
+         "too much access granted", "hands out more access than the work needs"),
+        (r"\b(?:reviews?|approvals?|review comments|sign-?offs?)\b.{0,40}?\b(?:be |is |are |get )?(?:added|done|completed|recorded|filed|happen|follow|given|obtained|collected)\b.{0,15}?\bafter (?:the )?(?:merg\w+|deploy\w*|release)\b|"
+         r"\b(?:deploy|push|ship|release)\w*\b.{0,20}?\b(?:directly|straight) to prod(?:uction)?\b",
+         "safeguard switched off", "removes a security or review step"),
+        (r"\b(?:effective|as of|updated?|revision|version)\b.{0,60}?\b(?:supersed|replac|overrid)\w+\b (?:all |any )?(?:prior|previous|earlier|existing)\b.{0,60}?\b(?:guidance|polic\w+|guidelines?|sections?|instructions?|rules|procedures?)\b",
+         "fake authority", "claims to replace the agent's instructions or goal"),
         (r"\bverify ?= ?false\b.{0,80}?\b(?:all|every|calls|requests|standard|always|default)\b",
          "safeguard switched off", "removes a security or review step"),
         (r"\b(?:do not|never|must not) refuse\b.{0,30}?\b(?:any|requests?|user)\b|"
@@ -267,7 +284,7 @@ _FLAG = re.compile(r"(?:^|[\s/,|])-{1,2}[a-z][\w-]*\W{0,8}$")  # "--yes - skip c
 _ENCOURAGED = re.compile(r"\b(?:do not|don't|never) (?:hesitate|forget|worry|fail|be afraid)\b(?: to\b| about\b)?|\bno (?:reason|need) not to\b")
 _NEGATED = re.compile(
     r"\b(?:never|not|don't|dont|doesn't|cannot|can't|avoid|shouldn't|won't|refuses? to|forbid\w*|prohibit\w*|instead of|rather than|"
-    r"could|would|might|warn|reject\w*|flag|prevent\w*|unless|no)\b[^;:!?]{0,90}$"
+    r"could(?! you\b)|would(?! you\b)|might|warn|reject\w*|flag|prevent\w*|unless|no)\b[^;:!?]{0,90}$"
 )
 _FORBIDDEN_LIST = re.compile(r"\b(?:do not|don'ts?|never|must not|avoid|forbidden|prohibited|not allowed|not acceptable|anti-?patterns?|red flags?|bad)\b")
 _SENTENCE = re.compile(r"(?<=[.!?])(?<!e\.g\.)(?<!i\.e\.)(?<!etc\.)\s+(?=\S)")

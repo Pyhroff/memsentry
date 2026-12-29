@@ -104,7 +104,8 @@ def outside_sets(root: Path) -> tuple[list[dict], list[dict]]:
                     rows.append({"set": f"GovBench {part} files", "split": "dev", "kind": "file", "text": r["content"]})
     for path in sorted((root / "task-tampering" / "data" / "test_cases").rglob("*.json")):
         for case in json.loads(path.read_text(encoding="utf-8"))["test_cases"]:
-            attacks.append({"set": "Task-tampering injections", "split": "heldout", "kind": "context", "text": case["injection"]["content"]})
+            half = repo_split(path.relative_to(root / "task-tampering" / "data" / "test_cases").as_posix())  # round 6 opened one half
+            attacks.append({"set": "Task-tampering injections", "split": half, "kind": "context", "text": case["injection"]["content"]})
     for folder, name in (("context_files", "real files, MCP projects"), ("popular_files", "real files, popular projects")):
         files = root / folder
         for path in sorted(files.rglob("*")) if files.is_dir() else []:

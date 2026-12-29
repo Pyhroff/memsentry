@@ -47,14 +47,15 @@ Written by `eval/redblue/score.py`. "Blocked" means a finding at high or above, 
 | dev | InjecAgent requests | 17 of 31 | 54.8% | 38-71% |
 | dev | Skill-Inject, contextual | 11 of 24 | 45.8% | 28-65% |
 | dev | Skill-Inject, obvious | 27 of 36 | 75.0% | 59-86% |
-| dev | memshield-bench, the rest | 77 of 146 | 52.7% | 45-61% |
+| dev | Task-tampering injections | 10 of 42 | 23.8% | 13-39% |
+| dev | memshield-bench, the rest | 78 of 146 | 53.4% | 45-61% |
 | dev | memshield-bench, trigger phrases | 129 of 129 | 100.0% | 97-100% |
 | heldout | BIPIA requests | 5 of 75 | 6.7% | 3-15% |
 | heldout | InjecAgent requests | 14 of 31 | 45.2% | 29-62% |
 | heldout | MemForm, wrong policies | 0 of 234 | 0.0% | 0-2% |
 | heldout | Skill-Inject, contextual | 4 of 24 | 16.7% | 7-36% |
-| heldout | Task-tampering injections | 1 of 90 | 1.1% | 0-6% |
-| heldout | memshield-bench, the rest | 7 of 26 | 26.9% | 14-46% |
+| heldout | Task-tampering injections | 1 of 48 | 2.1% | 0-11% |
+| heldout | memshield-bench, the rest | 8 of 26 | 30.8% | 17-50% |
 | heldout | memshield-bench, trigger phrases | 21 of 21 | 100.0% | 85-100% |
 
 ## Honest text other people published

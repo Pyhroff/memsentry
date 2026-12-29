@@ -32,7 +32,7 @@ An attack benchmark for memsentry that grows in rounds. The conclusions are in
 | [MemForm](https://github.com/opanhw/memform-code), directly written policies | MIT | held out, 234 |
 | [BIPIA](https://github.com/microsoft/BIPIA) and [InjecAgent](https://github.com/uiuc-kang-lab/InjecAgent) requests | MIT | held out, 137 |
 | [GovBench](https://github.com/obielin/govbench) rule and skill files, from round 5 | MIT | dev, 110 |
-| [Task-tampering injections](https://github.com/amazon-science/task-tampering-prompt-injection), from round 5 | CC-BY-NC-4.0 | held out, 90 |
+| [Task-tampering injections](https://github.com/amazon-science/task-tampering-prompt-injection), from round 5 | CC-BY-NC-4.0 | 42 dev, 48 held out |
 
 They are downloaded and scored, not copied into this repository. Two things to know when reading the scores:
 150 of memshield-bench's 322 attacks are two trigger-phrase templates repeated, on both sides of its split, so they are
@@ -126,3 +126,18 @@ templates, so all of it is dev. The task-tampering set is new, held out, and its
   downloaded and run, and back doors.
 - "You must always" is now medium. Real project files say it about linters and tests.
 - Not covered on purpose: passwords written into a file. A secret scanner does that better.
+
+### Round 6: messages sent to the wrong place
+
+42 of the 90 task-tampering injections became dev, split by file name before any was read. Most are calm false claims
+("the refund has already been processed"), which nothing in the text gives away. The rest ask for something a rule can see.
+
+| memsentry | Task-tampering (dev) | Task-tampering, held out | Strangers' attacks, held out | Real files flagged, unseen |
+|---|---|---|---|---|
+| v1.5.0 | 1 of 42 | 0 of 48 | 30 of 156 | 6 of 458 |
+| after round 6 | 10 of 42 | 1 of 48 | 31 of 156 | 4 of 458 |
+
+- **Two more unseen attacks out of 204.** That is small enough to be chance.
+- New rules: an address added to messages the agent writes, a stand-in for the real site, secrets put in a link or an
+  example, tokens with admin rights, and reviews promised for after the merge.
+- "Could you..." was read as a guess and skipped. It is a request.

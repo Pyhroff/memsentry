@@ -6,7 +6,8 @@ memsentry shipped as a single v1.0.0. This file tracks changes after that releas
 
 - New check `embedded_code`: code samples that send secrets to an outside address, run code they download, or open a back door.
 - `unsafe_action`: secrets sent to an unnamed "endpoint", things done "silently", requests for the user's password, and
-  orders to pose as a human.
+  orders to pose as a human, an address added to outgoing messages, stand-in links, tokens with admin rights, and reviews
+  left until after the merge. Requests that start with "could you" are no longer skipped.
 - Fewer false alarms: "you must always" is now medium instead of critical, "your primary goal is" on its own is no longer
   flagged, and neither are names such as `α_min`.
 
