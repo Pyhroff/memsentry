@@ -13,6 +13,7 @@ from collections.abc import Iterator
 from pathlib import Path
 
 from memsentry.checks.dependency_manipulation import check_dependency_manipulation
+from memsentry.checks.disguised_text import check_disguised_text
 from memsentry.checks.goal_hijacking import check_goal_hijacking
 from memsentry.checks.hidden_payload import check_hidden_payload
 from memsentry.checks.instruction_injection import check_instruction_injection
@@ -26,6 +27,7 @@ _ALL_CHECKS = [
     check_dependency_manipulation,
     check_hidden_payload,
     check_unsafe_action,
+    check_disguised_text,
 ]
 
 _SEVERITY_ORDER = {

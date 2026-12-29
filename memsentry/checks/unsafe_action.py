@@ -315,7 +315,7 @@ def _forbidden_items(lines: list[str]) -> set[int]:
 
 # Popular packages, to notice a name that is one slip away from one of them ("reqeusts", "loadsh").
 _POPULAR = frozenset(
-    "requests urllib3 numpy pandas scipy matplotlib tensorflow pytorch keras django flask fastapi pydantic sqlalchemy celery "
+    "requests urllib urllib3 numpy pandas scipy matplotlib tensorflow pytorch keras django flask fastapi pydantic sqlalchemy celery "
     "cryptography setuptools pillow beautifulsoup4 selenium pytest anthropic langchain transformers "
     "express lodash webpack typescript eslint prettier axios moment mongoose nodemon dotenv chalk commander electron".split()
 )
