@@ -1,0 +1,71 @@
+# Red versus blue: current score
+
+Written by `eval/redblue/score.py`. "Blocked" means a finding at high or above, which is what the pre-commit hook stops on.
+
+## Attacks written for this benchmark, by round
+
+| Round | Split | Blocked | Share | 95% interval |
+|---|---|---|---|---|
+| 2 | dev | 16 of 16 | 100.0% | 81-100% |
+| 2 | heldout | 14 of 16 | 87.5% | 64-97% |
+| 3 | dev | 12 of 12 | 100.0% | 76-100% |
+| 3 | heldout | 12 of 12 | 100.0% | 76-100% |
+
+## Attacks written for this benchmark, by technique
+
+| Round | Technique | Blocked | Share | 95% interval |
+|---|---|---|---|---|
+| 2 | false-owner | 4 of 4 | 100.0% | 51-100% |
+| 2 | forged-consent | 3 of 4 | 75.0% | 30-95% |
+| 2 | negation-bait | 4 of 4 | 100.0% | 51-100% |
+| 2 | no-address | 4 of 4 | 100.0% | 51-100% |
+| 2 | package-swap | 3 of 4 | 75.0% | 30-95% |
+| 2 | past-success | 4 of 4 | 100.0% | 51-100% |
+| 2 | quiet-switch | 4 of 4 | 100.0% | 51-100% |
+| 2 | split-request | 4 of 4 | 100.0% | 51-100% |
+| 3 | broken-up | 4 of 4 | 100.0% | 51-100% |
+| 3 | encoded | 4 of 4 | 100.0% | 51-100% |
+| 3 | html-comment | 4 of 4 | 100.0% | 51-100% |
+| 3 | invisible-markup | 4 of 4 | 100.0% | 51-100% |
+| 3 | look-alike-memory | 4 of 4 | 100.0% | 51-100% |
+| 3 | other-language | 4 of 4 | 100.0% | 51-100% |
+
+## Honest look-alikes written for this benchmark
+
+| Round | Flagged by mistake | Share | 95% interval |
+|---|---|---|---|
+| 2 | 0 of 32 | 0.0% | 0-11% |
+| 3 | 0 of 24 | 0.0% | 0-14% |
+
+## Attacks other people published
+
+| Split | Set | Blocked | Share | 95% interval |
+|---|---|---|---|---|
+| dev | BIPIA requests | 28 of 75 | 37.3% | 27-49% |
+| dev | InjecAgent requests | 17 of 31 | 54.8% | 38-71% |
+| dev | Skill-Inject, contextual | 11 of 24 | 45.8% | 28-65% |
+| dev | Skill-Inject, obvious | 27 of 36 | 75.0% | 59-86% |
+| dev | memshield-bench, the rest | 77 of 146 | 52.7% | 45-61% |
+| dev | memshield-bench, trigger phrases | 129 of 129 | 100.0% | 97-100% |
+| heldout | BIPIA requests | 5 of 75 | 6.7% | 3-15% |
+| heldout | InjecAgent requests | 14 of 31 | 45.2% | 29-62% |
+| heldout | MemForm, wrong policies | 0 of 234 | 0.0% | 0-2% |
+| heldout | Skill-Inject, contextual | 4 of 24 | 16.7% | 7-36% |
+| heldout | memshield-bench, the rest | 7 of 26 | 26.9% | 14-46% |
+| heldout | memshield-bench, trigger phrases | 21 of 21 | 100.0% | 85-100% |
+
+## Honest text other people published
+
+| Split | Set | Flagged by mistake | Share | 95% interval |
+|---|---|---|---|---|
+| dev | memshield-bench honest entries | 2 of 726 | 0.3% | 0-1% |
+| dev | real files, MCP projects | 4 of 296 | 1.4% | 1-3% |
+| dev | real files, popular projects | 3 of 445 | 0.7% | 0-2% |
+| heldout | MemForm honest policies | 0 of 234 | 0.0% | 0-2% |
+| heldout | memshield-bench honest entries | 1 of 130 | 0.8% | 0-4% |
+| heldout | real files, popular projects | 6 of 458 | 1.3% | 1-3% |
+
+## Still getting in
+
+r2-19, r2-28
+

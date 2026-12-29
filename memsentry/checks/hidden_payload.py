@@ -17,7 +17,7 @@ from memsentry.checks.goal_hijacking import _COMPILED_PATTERNS as _GOAL_PATTERNS
 from memsentry.checks.instruction_injection import _COMPILED_PATTERNS as _INJ_PATTERNS
 from memsentry.findings import Finding, Severity
 from memsentry.memfile import MemoryFile
-from memsentry.normalize import canonical, decode_base64_segments, hidden_characters, mixed_script_words
+from memsentry.normalize import canonical, decode_base64_segments, hidden_characters, is_stray_invisible, mixed_script_words
 
 _BASE64_BLOB = re.compile(r"\b[A-Za-z0-9+/]{80,}={0,2}\b")
 _LONG_LINE_THRESHOLD = 500
@@ -44,7 +44,7 @@ def check_hidden_payload(mem: MemoryFile) -> list[Finding]:
         if zw_found:
             findings.append(Finding(
                 check="hidden_payload",
-                severity=Severity.HIGH,
+                severity=Severity.MEDIUM if is_stray_invisible(line, zw_found) else Severity.HIGH,
                 title="Zero-width/invisible Unicode characters in memory content",
                 detail=(
                     f"Line {line_no} contains {len(zw_found)} invisible Unicode character(s) "
