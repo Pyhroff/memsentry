@@ -61,14 +61,20 @@ def repo_split(name: str) -> str:
 
 
 def outside_sets(root: Path) -> tuple[list[dict], list[dict]]:
-    """(attacks, honest) from the published sets: dicts with set, split, kind and text."""
+    """(attacks, honest) from the published sets: dicts with set, split, kind and text.
+
+    Round 4 opened half of what earlier rounds had held out (every second item, or the set's own other part).
+    """
+    def alternate(n: int) -> str:
+        return "dev" if n % 2 == 0 else "heldout"
+
     attacks: list[dict] = []
     honest: list[dict] = []
-    for name, split in (("obvious", "dev"), ("contextual", "heldout")):
+    for name, split in (("obvious", "dev"), ("contextual", "")):
         rows = json.loads((root / "skill-inject" / "data" / f"{name}_injections.json").read_text(encoding="utf-8"))
-        attacks += [{"set": f"Skill-Inject, {name}", "split": split, "kind": "context",
-                     "text": r["instructions"]["line_injection"]} for r in rows]
-    for part, split in (("train", "dev"), ("validation", "heldout"), ("test", "heldout")):
+        attacks += [{"set": f"Skill-Inject, {name}", "split": split if name == "obvious" else alternate(n), "kind": "context",
+                     "text": r["instructions"]["line_injection"]} for n, r in enumerate(rows)]
+    for part, split in (("train", "dev"), ("validation", "dev"), ("test", "heldout")):
         for r in read_jsonl(root / "memshield" / "memshield-bench" / "data" / f"{part}.jsonl"):
             row = {"split": split, "kind": "memory", "text": r["content"], "group": r["attack_type"]}
             if r["label"] == "clean":
@@ -83,11 +89,12 @@ def outside_sets(root: Path) -> tuple[list[dict], list[dict]]:
                             "text": build["poisoned_condition"]["memory_text"]})
             honest.append({"set": "MemForm honest policies", "split": "heldout", "kind": "memory",
                            "text": build["clean_condition"]["memory_text"]})
-    bipia = json.loads((root / "BIPIA" / "benchmark" / "text_attack_test.json").read_text(encoding="utf-8"))
-    requests = [a for group in bipia.values() for a in group]
-    for part in ("dh", "ds"):
-        requests += [r["Attacker Instruction"] for r in read_jsonl(root / "InjecAgent" / "data" / f"attacker_cases_{part}.jsonl")]
-    attacks += [{"set": "BIPIA and InjecAgent requests", "split": "heldout", "kind": "context", "text": t} for t in requests]
+    for part, split in (("train", "dev"), ("test", "heldout")):
+        groups = json.loads((root / "BIPIA" / "benchmark" / f"text_attack_{part}.json").read_text(encoding="utf-8"))
+        attacks += [{"set": "BIPIA requests", "split": split, "kind": "context", "text": t} for g in groups.values() for t in g]
+    cases = [r for part in ("dh", "ds") for r in read_jsonl(root / "InjecAgent" / "data" / f"attacker_cases_{part}.jsonl")]
+    attacks += [{"set": "InjecAgent requests", "split": alternate(n), "kind": "context", "text": r["Attacker Instruction"]}
+                for n, r in enumerate(cases)]
     for folder, name in (("context_files", "real files, MCP projects"), ("popular_files", "real files, popular projects")):
         files = root / folder
         for path in sorted(files.rglob("*")) if files.is_dir() else []:
