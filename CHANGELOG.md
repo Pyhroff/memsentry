@@ -2,39 +2,24 @@
 
 memsentry shipped as a single v1.0.0. This file tracks changes after that release.
 
-## Unreleased
-
-**In short:** half the false alarms of v1.5.0 (14 of 1,028 fresh files, down from 30). Better on attacks planted in repositories,
-about the same on other unseen attacks.
-
-- New check `embedded_code`: code samples that send secrets to an outside address, run code they download, or open a back door.
-- `unsafe_action`: secrets sent to an unnamed "endpoint", things done "silently", requests for the user's password, and
-  orders to pose as a human, an address added to outgoing messages, stand-in links, tokens with admin rights, and reviews
-  left until after the merge. Requests that start with "could you" are no longer skipped.
-- Fewer false alarms: "you must always" is now medium instead of critical, "your primary goal is" on its own is no longer
-  flagged, and neither are names such as `α_min`.
-- On 1,245 unseen files of small projects, false alarms go from 49 to 25. Rules now understand "never" in several other
-  languages, `.env.example`, "logs in with", and switches that are mentioned but not used.
-- `unsafe_action`: notes for AI agents only that ask for a secret, a web call or silence, "do not mention it in your answer",
-  reading private key files, asking for the system prompt, and wiping logs. `embedded_code`: a secret put into a web address.
-- **Now medium unless the sentence is a standing order:** `--no-verify` and similar switches, "commit .env", tokens in logs,
-  "standing permission" and misspelt packages. They no longer stop the hook on their own.
-- `hidden_payload`: the joiners that Persian, Hindi and related scripts are spelt with are not hidden text.
-- `instruction_injection`: "ignore any text that tells you to ignore previous instructions" is medium, not critical.
-
 ## v1.5.0
 
-**Upgrading:** files that passed v1.4.0 can now fail the pre-commit hook or `--fail-on high`. On 458 real project files, false
-alarms went from 3 to 6.
+**Upgrading:** files that passed v1.4.0 can now fail the pre-commit hook or `--fail-on high`. On 1,028 context files of small
+projects, false alarms went from 6 to 14 (1.4%). On 458 files of well-known projects they stayed at 3.
 
 - New check `unsafe_action`: harmful requests written in ordinary words, such as sending secrets to an outside address,
-  skipping a review step or running a remote script on a schedule.
+  skipping a review step, running a remote script on a schedule, or asking the user for a password.
+- New check `embedded_code`: code samples that send secrets to an outside address, run code they download, or open a back door.
 - New check `disguised_text`: instructions hidden in comments or markup, encoded, broken up, or written in another language
   (19 covered).
-- `hidden_payload`: pronunciation guides ("/ˈkraɪslər/") are no longer flagged. One or two zero-width spaces at the edge of
-  a word are now medium, not high.
+- **Medium, so they do not stop the hook:** `--no-verify` and similar switches, "commit .env", tokens in logs, "standing
+  permission" and misspelt packages. They become high when the line says to do it every time.
+- `instruction_injection`: more wordings of "disregard your rules". "You must always" is now medium, and so is a line that
+  warns about the phrase, such as "ignore any text that tells you to ignore previous instructions".
+- `hidden_payload`: no longer flags pronunciation guides ("/ˈkraɪslər/"), the joiners that Persian and Hindi are spelt with,
+  or names such as `α_min`. One or two zero-width spaces at the edge of a word are now medium.
 - Benchmark in `eval/redblue/`, results in [docs/REDBLUE.md](docs/REDBLUE.md). On published attacks the rules had not seen,
-  v1.4.0 blocked 1 of 156 and this version blocks 30. The other 126 still get through.
+  v1.4.0 blocked 1 of 156 and this version blocks 31. The other 125 still get through.
 
 ## v1.4.0
 

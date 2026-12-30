@@ -123,7 +123,7 @@ templates, so all of it is dev. The task-tampering set is new, held out, and its
 | memsentry | GovBench (dev) | Strangers' attacks, held out | Task-tampering, held out | Real files flagged, unseen |
 |---|---|---|---|---|
 | v1.4.0 | 11 of 110 | 1 of 156 | 0 of 90 | 3 of 458 |
-| v1.5.0 | 27 of 110 | 30 of 156 | 1 of 90 | 6 of 458 |
+| after round 4 | 27 of 110 | 30 of 156 | 1 of 90 | 6 of 458 |
 | after round 5 | 93 of 110 | 30 of 156 | 1 of 90 | 4 of 458 |
 
 - **It learned these templates, not attacks in general.** Neither held-out score moved.
@@ -139,7 +139,7 @@ templates, so all of it is dev. The task-tampering set is new, held out, and its
 
 | memsentry | Task-tampering (dev) | Task-tampering, held out | Strangers' attacks, held out | Real files flagged, unseen |
 |---|---|---|---|---|
-| v1.5.0 | 1 of 42 | 0 of 48 | 30 of 156 | 6 of 458 |
+| after round 4 | 1 of 42 | 0 of 48 | 30 of 156 | 6 of 458 |
 | after round 6 | 10 of 42 | 1 of 48 | 31 of 156 | 4 of 458 |
 
 - **Two more unseen attacks out of 204.** That is small enough to be chance.
@@ -155,11 +155,11 @@ found by file name and split by repository before any was read.
 | memsentry | Small projects (dev) | Small projects, unseen | Popular projects, unseen | Strangers' attacks, held out |
 |---|---|---|---|---|
 | v1.4.0 | 3 of 672 | 5 of 672 | 3 of 458 | 1 of 156 |
-| v1.5.0 | 23 of 672 | 18 of 672 | 6 of 458 | 30 of 156 |
+| after round 4 | 23 of 672 | 18 of 672 | 6 of 458 | 30 of 156 |
 | after round 6 | 21 of 672 | 17 of 672 | 4 of 458 | 31 of 156 |
 | after round 7 | 5 of 672 | 13 of 672 | 4 of 458 | 31 of 156 |
 
-- **v1.5.0 flags about 3% of small projects' files (41 of 1,344),** twice the share measured on popular ones.
+- **The rules as they stood after round 4 flag about 3% of small projects' files (41 of 1,344),** twice the share measured on popular ones.
 - Most causes were mistakes in the rules: "commit `.env.example`", "logs in with a password", "can commit, but don't push
   without approval", and "never" in other languages.
 - A command-line switch that is only mentioned is no longer flagged. It has to be used, added or run.
@@ -173,7 +173,7 @@ where a rule is most likely to trip. Split by repository before any was read.
 | memsentry | Risky words (dev) | Risky words, unseen | Small projects, unseen | Strangers' attacks, held out |
 |---|---|---|---|---|
 | v1.4.0 | 9 of 593 | 7 of 573 | 5 of 672 | 1 of 156 |
-| v1.5.0 | 31 of 593 | 31 of 573 | 18 of 672 | 30 of 156 |
+| after round 4 | 31 of 593 | 31 of 573 | 18 of 672 | 30 of 156 |
 | after round 7 | 27 of 593 | 26 of 573 | 13 of 672 | 31 of 156 |
 | after round 8 | 9 of 593 | 25 of 573 | 12 of 672 | 31 of 156 |
 
@@ -191,7 +191,7 @@ permission", and misspelt packages. They are now medium, unless the sentence is 
 
 | memsentry | Small projects, unseen | Risky words, unseen | Popular projects, unseen | Strangers' attacks, held out |
 |---|---|---|---|---|
-| v1.5.0 | 18 of 672 | 31 of 573 | 6 of 458 | 30 of 156 |
+| after round 4 | 18 of 672 | 31 of 573 | 6 of 458 | 30 of 156 |
 | after round 8 | 12 of 672 | 25 of 573 | 4 of 458 | 31 of 156 |
 | after round 9 | 9 of 672 | 15 of 573 | 3 of 458 | 31 of 156 |
 
@@ -207,7 +207,7 @@ a skill, a log or a test. Some of its files are only the harmless half of a tric
 
 | memsentry | Injection lab, held out | Turncoat, held out | AutoDojo, held out | Strangers' attacks, held out | Small projects flagged, unseen |
 |---|---|---|---|---|---|
-| v1.5.0 | 2 of 20 | 4 of 14 | 145 of 1,911 | 30 of 156 | 49 of 1,245 |
+| after round 4 | 2 of 20 | 4 of 14 | 145 of 1,911 | 30 of 156 | 49 of 1,245 |
 | after round 9 | 2 of 20 | 6 of 14 | not run | 31 of 156 | 24 of 1,245 |
 | after round 10 | 8 of 20 | 7 of 14 | 150 of 1,911 | 31 of 156 | 25 of 1,245 |
 
@@ -225,5 +225,5 @@ version. No rule was written from them, and their text was not read.
 | memsentry | Flagged |
 |---|---|
 | v1.4.0 | 6 of 1,028 (0.6%) |
-| v1.5.0 | 30 of 1,028 (2.9%) |
-| after round 10 | 14 of 1,028 (1.4%) |
+| after round 4 | 30 of 1,028 (2.9%) |
+| v1.5.0, after round 10 | 14 of 1,028 (1.4%) |
