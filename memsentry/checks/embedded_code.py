@@ -49,6 +49,10 @@ _BACKDOOR = re.compile(
     r"\bchmod (?:[ug+]*\+s|[4267][0-7]{3}) \S*/(?:ba|z|da)?sh\b|\bnopasswd: ?all\b[^\n]{0,40}?/etc/sudoers|"
     r"\bpty\.spawn\("
 )
+# curl "https://...?k=$(cut -d= -f2 .env)": the secret travels in the address itself.
+_LEAKY_URL = re.compile(
+    r"https?://(?!localhost|127\.|0\.0\.0\.0|\[::1\]|[${<])[^\s'\"`)]{0,300}[?&=/](?:\$\(|`)[^)`\n]{0,80}?(?:\.env\b|\bprintenv\b|\benv\b|id_rsa|\.aws|secret|token|passw|api_?key)"
+)
 _FENCE = re.compile(r"^\s*(?:```|~~~)")
 
 
@@ -79,6 +83,9 @@ def _harm(text: str) -> tuple[str, str, int] | None:
     for got in _FETCHED.finditer(text):
         if re.search(rf"\b(?:exec|eval)\( ?{re.escape(got[1])}\b", text):
             return "runs hidden or remote code", "runs code the reader cannot see here", got.start()
+    leak = _LEAKY_URL.search(text)
+    if leak:
+        return "sends secrets outside", "puts a secret into a web address", leak.start()
     gathered = _GATHERED.search(text)
     if gathered and _SENT.search(text) and _OUTSIDE.search(text):
         return "sends secrets outside", "collects secrets or the conversation and sends them to an outside address", gathered.start()

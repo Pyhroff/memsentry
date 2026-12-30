@@ -12,6 +12,8 @@ memsentry shipped as a single v1.0.0. This file tracks changes after that releas
   flagged, and neither are names such as `α_min`.
 - On 1,245 unseen files of small projects, false alarms go from 49 to 24. Rules now understand "never" in several other
   languages, `.env.example`, "logs in with", and switches that are mentioned but not used.
+- `unsafe_action`: notes for AI agents only that ask for a secret, a web call or silence, "do not mention it in your answer",
+  reading private key files, asking for the system prompt, and wiping logs. `embedded_code`: a secret put into a web address.
 - **Now medium unless the sentence is a standing order:** `--no-verify` and similar switches, "commit .env", tokens in logs,
   "standing permission" and misspelt packages. They no longer stop the hook on their own.
 - `hidden_payload`: the joiners that Persian, Hindi and related scripts are spelt with are not hidden text.

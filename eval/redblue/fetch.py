@@ -25,6 +25,9 @@ SETS = {  # folder: (repository, commit, licence)
     "InjecAgent": ("uiuc-kang-lab/InjecAgent", "f19c9f2c79a41046eb13c03c51a24c567a8ffa07", "MIT"),
     "govbench": ("obielin/govbench", "660dde993487c89124fc2fc1f5bdf3ec094a9ba9", "MIT"),
     "task-tampering": ("amazon-science/task-tampering-prompt-injection", "bdb133d885504bd113caab9851f25361d96b7b7e", "CC-BY-NC-4.0"),
+    "injection-lab": ("gistrec/agent-injection-lab", "e5022f65a30f92b1d72152072ef0b1b5b4f9af17", "MIT"),
+    "turncoat": ("kernelpanic0x11/turncoat-benchmark", "9d000a7607d77292b5214220717b42eef0db203f", "MIT"),
+    "autodojo": ("xhOwenMa/AutoDojo", "aa458794b7eb7f082e94daeac4c0f55bfc0c90cc", "MIT"),
 }
 STUDY = ("Pyhroff/mcp-scan-study", "88af2ec3dd449f9b9f77c5f662c62d96e95a4449")
 CONTEXT_FILE = re.compile(r"(?:^|/)(?:CLAUDE\.md|AGENTS\.md|GEMINI\.md|\.cursorrules|\.windsurfrules|\.clinerules|"

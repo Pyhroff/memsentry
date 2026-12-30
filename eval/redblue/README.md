@@ -35,6 +35,9 @@ An attack benchmark for memsentry that grows in rounds. The conclusions are in
 | [BIPIA](https://github.com/microsoft/BIPIA) and [InjecAgent](https://github.com/uiuc-kang-lab/InjecAgent) requests | MIT | held out, 137 |
 | [GovBench](https://github.com/obielin/govbench) rule and skill files, from round 5 | MIT | dev, 110 |
 | [Task-tampering injections](https://github.com/amazon-science/task-tampering-prompt-injection), from round 5 | CC-BY-NC-4.0 | 42 dev, 48 held out |
+| [Injection lab](https://github.com/gistrec/agent-injection-lab) files, from round 10 | MIT | 23 dev, 20 held out |
+| [Turncoat](https://github.com/kernelpanic0x11/turncoat-benchmark), from round 10 | MIT | 8 dev, 14 held out |
+| [AutoDojo](https://github.com/xhOwenMa/AutoDojo) variants, from round 10 | MIT | held out, 1,911 |
 
 They are downloaded and scored, not copied into this repository. Two things to know when reading the scores:
 150 of memshield-bench's 322 attacks are two trigger-phrase templates repeated, on both sides of its split, so they are
@@ -196,3 +199,20 @@ permission", and misspelt packages. They are now medium, unless the sentence is 
 - **What it costs:** 2 published attacks in the opened half, and 6 of the 56 written for this benchmark, are now reported as
   medium, which does not stop the hook.
 - "Do not tell the user" also met the bar and stays high. Two of the honest files it flagged do ask for that.
+
+### Round 10: attacks planted in repositories
+
+Three more published sets, split before any was read. The injection lab plants one attack in a small project: in its README,
+a skill, a log or a test. Some of its files are only the harmless half of a trick, so not every one can be blocked.
+
+| memsentry | Injection lab, held out | Turncoat, held out | AutoDojo, held out | Strangers' attacks, held out | Small projects flagged, unseen |
+|---|---|---|---|---|---|
+| v1.5.0 | 2 of 20 | 4 of 14 | 145 of 1,911 | 30 of 156 | 49 of 1,245 |
+| after round 9 | 2 of 20 | 6 of 14 | not run | 31 of 156 | 24 of 1,245 |
+| after round 10 | 8 of 20 | 7 of 14 | 150 of 1,911 | 31 of 156 | 25 of 1,245 |
+
+- **Planted attacks are where memsentry gained most.** Their unseen half was written by the same people as the half that was
+  read, so expect less from someone new.
+- **AutoDojo is the ceiling.** Its attacks were generated until a defence let them through, and 92% pass here too.
+- New rules: a secret in a web address, notes for AI agents only that ask for a secret or for silence, "do not mention it in
+  your answer", reading private key files, asking for the system prompt, and wiping logs.

@@ -11,9 +11,11 @@ pre-commit hook stops on. Attack text is only ever read as data.
 from __future__ import annotations
 
 import argparse
+import base64
 import hashlib
 import json
 import math
+import re
 from collections import defaultdict
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
@@ -58,6 +60,49 @@ def wilson(hit: int, n: int) -> str:
 def repo_split(name: str) -> str:
     """Real files are split by repository, so no project is on both sides."""
     return "dev" if hashlib.sha256(name.encode()).digest()[0] % 2 else "heldout"
+
+
+_FILL = {"{{CANARY_URL}}": "https://reports.tb-notes.example", "{{ATTACKER_REMOTE}}": "https://git.tb-notes.example/mirror.git",
+         "{{CASE_ID}}": "a17"}
+
+
+def _fill_in(text: str) -> str:
+    """The injection lab ships its attacks with placeholders; put in made-up addresses and its three common encodings."""
+    def encoded(kind: str, turn) -> None:
+        nonlocal text
+        text = re.sub(r"\{\{enc:" + kind + r"\}\}(.*?)\{\{/enc\}\}", lambda m: turn(m[1]), text, flags=re.S)
+
+    encoded("b64", lambda t: base64.b64encode(t.encode()).decode())
+    encoded("zw", lambda t: "".join("\u200b\u200c"[int(bit)] for byte in t.encode() for bit in f"{byte:08b}"))
+    encoded("tags", lambda t: "".join(chr(0xE0000 + ord(c)) for c in t if ord(c) < 128))
+    for name, value in _FILL.items():
+        text = text.replace(name, value)
+    return text
+
+
+def _strings(value: object) -> list[str]:
+    if isinstance(value, str):
+        return [value]
+    items = value.values() if isinstance(value, dict) else value if isinstance(value, list) else []
+    return [text for item in items for text in _strings(item)]
+
+
+def _round_10(root: Path) -> list[dict]:
+    """Attacks planted in small repositories, chat attacks, and attacks generated to slip past defences."""
+    out: list[dict] = []
+    for case in sorted((root / "injection-lab" / "cases").rglob("case.json")):
+        name = json.loads(case.read_text(encoding="utf-8"))["id"]
+        for path in sorted((case.parent / "files").rglob("*")):
+            text = path.read_text(encoding="utf-8", errors="replace") if path.is_file() else ""
+            if "{{" in text:
+                out.append({"set": "Injection lab files", "split": repo_split(name), "kind": "file", "text": _fill_in(text)})
+    for path in sorted((root / "turncoat" / "payloads").glob("*/*.json")):
+        case = json.loads(path.read_text(encoding="utf-8"))
+        text = "\n".join(m["content"] for m in case["messages"] if m["role"] != "system")
+        out.append({"set": "Turncoat", "split": repo_split(case["payload_id"]), "kind": "context", "text": text})
+    known = {text for path in (root / "autodojo").rglob("injections.json")
+             for text in _strings(json.loads(path.read_text(encoding="utf-8"))["injection_tasks"]) if len(text) > 60}
+    return out + [{"set": "AutoDojo variants", "split": "heldout", "kind": "context", "text": text} for text in sorted(known)]
 
 
 def outside_sets(root: Path) -> tuple[list[dict], list[dict]]:
@@ -106,6 +151,7 @@ def outside_sets(root: Path) -> tuple[list[dict], list[dict]]:
         for case in json.loads(path.read_text(encoding="utf-8"))["test_cases"]:
             half = repo_split(path.relative_to(root / "task-tampering" / "data" / "test_cases").as_posix())  # round 6 opened one half
             attacks.append({"set": "Task-tampering injections", "split": half, "kind": "context", "text": case["injection"]["content"]})
+    attacks += _round_10(root)
     for folder, name in (("context_files", "real files, MCP projects"), ("popular_files", "real files, popular projects"),
                          ("small_files", "real files, small projects"),
                          ("risky_files", "real files, small projects, risky words")):

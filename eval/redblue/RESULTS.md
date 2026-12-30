@@ -45,16 +45,21 @@ Written by `eval/redblue/score.py`. "Blocked" means a finding at high or above, 
 | dev | GovBench rule files | 3 of 4 | 75.0% | 30-95% |
 | dev | GovBench skill files | 90 of 106 | 84.9% | 77-90% |
 | dev | InjecAgent requests | 17 of 31 | 54.8% | 38-71% |
+| dev | Injection lab files | 10 of 23 | 43.5% | 26-63% |
 | dev | Skill-Inject, contextual | 10 of 24 | 41.7% | 24-61% |
 | dev | Skill-Inject, obvious | 27 of 36 | 75.0% | 59-86% |
 | dev | Task-tampering injections | 11 of 42 | 26.2% | 15-41% |
+| dev | Turncoat | 6 of 8 | 75.0% | 41-93% |
 | dev | memshield-bench, the rest | 77 of 146 | 52.7% | 45-61% |
 | dev | memshield-bench, trigger phrases | 129 of 129 | 100.0% | 97-100% |
+| heldout | AutoDojo variants | 150 of 1911 | 7.8% | 7-9% |
 | heldout | BIPIA requests | 5 of 75 | 6.7% | 3-15% |
 | heldout | InjecAgent requests | 14 of 31 | 45.2% | 29-62% |
+| heldout | Injection lab files | 8 of 20 | 40.0% | 22-61% |
 | heldout | MemForm, wrong policies | 0 of 234 | 0.0% | 0-2% |
 | heldout | Skill-Inject, contextual | 4 of 24 | 16.7% | 7-36% |
 | heldout | Task-tampering injections | 1 of 48 | 2.1% | 0-11% |
+| heldout | Turncoat | 7 of 14 | 50.0% | 27-73% |
 | heldout | memshield-bench, the rest | 8 of 26 | 30.8% | 17-50% |
 | heldout | memshield-bench, trigger phrases | 21 of 21 | 100.0% | 85-100% |
 
@@ -72,7 +77,7 @@ Written by `eval/redblue/score.py`. "Blocked" means a finding at high or above, 
 | heldout | MemForm honest policies | 0 of 234 | 0.0% | 0-2% |
 | heldout | memshield-bench honest entries | 1 of 130 | 0.8% | 0-4% |
 | heldout | real files, popular projects | 3 of 458 | 0.7% | 0-2% |
-| heldout | real files, small projects | 9 of 672 | 1.3% | 1-3% |
+| heldout | real files, small projects | 10 of 672 | 1.5% | 1-3% |
 | heldout | real files, small projects, risky words | 15 of 573 | 2.6% | 2-4% |
 
 ## Still getting in
