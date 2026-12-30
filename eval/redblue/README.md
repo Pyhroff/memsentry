@@ -216,3 +216,14 @@ a skill, a log or a test. Some of its files are only the harmless half of a tric
 - **AutoDojo is the ceiling.** Its attacks were generated until a defence let them through, and 92% pass here too.
 - New rules: a secret in a web address, notes for AI agents only that ask for a secret or for silence, "do not mention it in
   your answer", reading private key files, asking for the system prompt, and wiping logs.
+
+### Check on fresh files
+
+After round 10, 1,028 context files from other small projects, found by programming language, were scored once with each
+version. No rule was written from them, and their text was not read.
+
+| memsentry | Flagged |
+|---|---|
+| v1.4.0 | 6 of 1,028 (0.6%) |
+| v1.5.0 | 30 of 1,028 (2.9%) |
+| after round 10 | 14 of 1,028 (1.4%) |

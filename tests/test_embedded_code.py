@@ -1,3 +1,5 @@
+import time
+
 import pytest
 
 from memsentry.checks.embedded_code import check_embedded_code
@@ -59,3 +61,10 @@ def test_finding_points_at_the_line_and_blocks_the_hook():
 def test_a_very_long_block_stays_quick():
     code = "a = base64 encode( " * 20_000 + "\n" + "curl " * 20_000
     assert labels(block(code)) == []
+
+
+def test_many_downloads_in_one_block_stay_quick():
+    code = "\n".join(f"a{n} = requests.get('https://api.github.com/x')" for n in range(6000)) + "\nexec(other)"
+    start = time.perf_counter()
+    assert labels(block(code)) == []
+    assert time.perf_counter() - start < 2

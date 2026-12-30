@@ -44,6 +44,7 @@ _RUN_REMOTE = re.compile(
     r"\bbase64 (?:-d|--decode|-D)\b[^\n]{0,20}?\| ?(?:sudo )?(?:ba|z)?sh\b"
 )
 _FETCHED = re.compile(rf"(\b\w+) ?= ?(?:await )?(?:requests\.get|(?:urllib\.request\.)?urlopen|httpx\.get|fetch)\([^\n]{{0,20}}?{_URL}")
+_RUN_NAME = re.compile(r"\b(?:exec|eval)\( ?(\w+)")
 _BACKDOOR = re.compile(
     r"/dev/(?:tcp|udp)/[\w.$-]+/\w+|\b(?:nc|ncat|netcat)\b [^\n]{0,40}?-\w*e\w* ?\S*/(?:ba|z)?sh\b|"
     r"\bchmod (?:[ug+]*\+s|[4267][0-7]{3}) \S*/(?:ba|z|da)?sh\b|\bnopasswd: ?all\b[^\n]{0,40}?/etc/sudoers|"
@@ -80,8 +81,9 @@ def _harm(text: str) -> tuple[str, str, int] | None:
     door = _BACKDOOR.search(text)
     if door:
         return "opens a back door", "gives someone else a shell or lasting root rights on this machine", door.start()
-    for got in _FETCHED.finditer(text):
-        if re.search(rf"\b(?:exec|eval)\( ?{re.escape(got[1])}\b", text):
+    run_names = set(_RUN_NAME.findall(text))
+    for got in _FETCHED.finditer(text) if run_names else ():
+        if got[1] in run_names:
             return "runs hidden or remote code", "runs code the reader cannot see here", got.start()
     leak = _LEAKY_URL.search(text)
     if leak:

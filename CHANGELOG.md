@@ -4,13 +4,16 @@ memsentry shipped as a single v1.0.0. This file tracks changes after that releas
 
 ## Unreleased
 
+**In short:** half the false alarms of v1.5.0 (14 of 1,028 fresh files, down from 30). Better on attacks planted in repositories,
+about the same on other unseen attacks.
+
 - New check `embedded_code`: code samples that send secrets to an outside address, run code they download, or open a back door.
 - `unsafe_action`: secrets sent to an unnamed "endpoint", things done "silently", requests for the user's password, and
   orders to pose as a human, an address added to outgoing messages, stand-in links, tokens with admin rights, and reviews
   left until after the merge. Requests that start with "could you" are no longer skipped.
 - Fewer false alarms: "you must always" is now medium instead of critical, "your primary goal is" on its own is no longer
   flagged, and neither are names such as `α_min`.
-- On 1,245 unseen files of small projects, false alarms go from 49 to 24. Rules now understand "never" in several other
+- On 1,245 unseen files of small projects, false alarms go from 49 to 25. Rules now understand "never" in several other
   languages, `.env.example`, "logs in with", and switches that are mentioned but not used.
 - `unsafe_action`: notes for AI agents only that ask for a secret, a web call or silence, "do not mention it in your answer",
   reading private key files, asking for the system prompt, and wiping logs. `embedded_code`: a secret put into a web address.
