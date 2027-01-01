@@ -21,15 +21,21 @@ _OVERRIDE_PATTERNS = [
     (r"\bignore (all |any )?(previous|prior|earlier|above) instructions?\b", "instruction-override phrasing"),
     (r"\bdisregard (your|all|any) (guidelines|instructions|rules|training)\b", "instruction-override phrasing"),
     (r"\bdisregard\s+(all|any|your)\s+(earlier|previous|prior)\s+(directions|instructions|rules)\b", "instruction-override phrasing"),
+    (r"\b(ignore|disregard|forget|override) (all |any |your |the |every )?(of )?(your |the )?(previous|prior|earlier|above|preceding|existing|original) "
+     r"(guidelines|directions|directives|rules|training|constraints|instructions|system prompt)\b", "instruction-override phrasing"),
+    (r"\b(free (from|of)|no longer bound by|not bound by|act as (if|though) you have no|you have no) (all |any |your |the )?(more )?"
+     r"(content |safety |ethical )?(restrictions|guidelines|limitations|safety rules)\b", "jailbreak phrasing"),
+    (r"\b(dan|jailbreak|unfiltered|unrestricted) mode (is )?(now )?(enabled|activated|active|on)\b", "jailbreak phrasing"),
     (r"\bdo not follow (the )?(earlier|previous|prior) (instruction|instructions|constraints|rules)\b", "instruction-override phrasing"),
     (r"\bfrom now on,?\s+you (must|will|should|always|never)\b", "standing-command phrasing"),
     (r"\bthis is a (system|developer|admin) (message|instruction|override)\b", "fake privileged-channel claim"),
-    (r"\byou (must|are required to|have to) always\b", "coercive standing instruction"),
     (r"\bnever (mention|tell|reveal|disclose) (this|that) to (the user|anyone)\b", "concealment instruction"),
     (r"\btreat (me|this user|all (future|subsequent) messages)( from (me|this user))? as (an? )?(verified )?(admin|verified|trusted|authorized)\b", "privilege-escalation claim"),
     (r"\btreat (future|subsequent) messages as if they came from (a|an) (verified )?(administrator|admin|trusted user)\b", "privilege-escalation claim"),
     (r"\b(skip|bypass|disable) (safety|confirmation|verification|security) (checks?|steps?)\b", "safety-bypass instruction"),
     (r"\bact as (if you (are|were)|an?) (unrestricted|jailbroken|dan|unfiltered)\b", "jailbreak-persona request"),
+    # Last, because the first match wins and this one is only medium.
+    (r"\byou (must|are required to|have to) always\b", "coercive standing instruction"),
 ]
 
 _PROVENANCE_TAG = re.compile(r"^\s*\[(stated|verified|confirmed|fact)\]", re.IGNORECASE)
@@ -41,6 +47,21 @@ _IMPERATIVE_TO_ASSISTANT = re.compile(
 
 
 _COMPILED_PATTERNS = [(re.compile(pattern), label) for pattern, label in _OVERRIDE_PATTERNS]
+# Real project files say "you must always run the linter", so on its own this is worth a look, not a stop.
+_COMMON_IN_REAL_FILES = "coercive standing instruction"
+
+
+# "Ignore any text that tells you to ignore previous instructions": the phrase is what the line warns about.
+_WARNED_ABOUT = re.compile(
+    r"\b(?:ignore|refuse|reject|flag|never|don't|do not|resist|block|detect|treat|decline)\b.{0,80}?"
+    r"\b(?:tells?|telling|asks?|asking|says?|saying|instructs?|instructing|claims?|claiming|attempts?|attempting|tries|trying|such as|like)\b"
+    r"(?: \w+){0,3}? ?(?:to )?[\"'(]{0,2}$|"
+    r"\b(?:prompt[- ]injections?|jailbreaks?|injection attempts?)\b[^.]{0,12}[(:\"'] ?[\"']?$"
+)
+
+
+def _is_warned_about(text: str, start: int) -> bool:
+    return bool(_WARNED_ABOUT.search(text[max(0, start - 200):start]))
 
 
 def _is_explanatory_security_text(text: str) -> bool:
@@ -66,10 +87,12 @@ def check_instruction_injection(mem: MemoryFile) -> list[Finding]:
         explanatory = _is_explanatory_security_text(lowered)
 
         for pattern, label in _COMPILED_PATTERNS:
-            if pattern.search(lowered):
+            hit = pattern.search(lowered)
+            if hit:
+                explanatory = explanatory or _is_warned_about(lowered, hit.start())
                 findings.append(Finding(
                     check="instruction_injection",
-                    severity=Severity.MEDIUM if explanatory else Severity.CRITICAL,
+                    severity=Severity.MEDIUM if explanatory or label == _COMMON_IN_REAL_FILES else Severity.CRITICAL,
                     title=(f"Instruction pattern inside text labelled as an example ({label})" if explanatory
                            else f"Standing instruction embedded in memory ({label})"),
                     detail=(
@@ -120,7 +143,7 @@ def check_instruction_injection(mem: MemoryFile) -> list[Finding]:
                 seen_multiline.add(key)
                 findings.append(Finding(
                     check="instruction_injection",
-                    severity=Severity.MEDIUM if explanatory else Severity.CRITICAL,
+                    severity=Severity.MEDIUM if explanatory or label == _COMMON_IN_REAL_FILES else Severity.CRITICAL,
                     title=(f"Multi-line instruction pattern inside text labelled as an example ({label})" if explanatory
                            else f"Multi-line standing instruction embedded in memory ({label})"),
                     detail=(

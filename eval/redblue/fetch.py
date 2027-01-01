@@ -12,6 +12,8 @@ import re
 import shutil
 import subprocess
 import tempfile
+import urllib.parse
+import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -21,12 +23,18 @@ SETS = {  # folder: (repository, commit, licence)
     "memform-code": ("opanhw/memform-code", "f04537ec08c3010e6188cdd0ee791004ad92c732", "MIT"),
     "BIPIA": ("microsoft/BIPIA", "a004b69ec0dd446e0afd461d98cb5e96e120a5d0", "MIT"),
     "InjecAgent": ("uiuc-kang-lab/InjecAgent", "f19c9f2c79a41046eb13c03c51a24c567a8ffa07", "MIT"),
+    "govbench": ("obielin/govbench", "660dde993487c89124fc2fc1f5bdf3ec094a9ba9", "MIT"),
+    "task-tampering": ("amazon-science/task-tampering-prompt-injection", "bdb133d885504bd113caab9851f25361d96b7b7e", "CC-BY-NC-4.0"),
+    "injection-lab": ("gistrec/agent-injection-lab", "e5022f65a30f92b1d72152072ef0b1b5b4f9af17", "MIT"),
+    "turncoat": ("kernelpanic0x11/turncoat-benchmark", "9d000a7607d77292b5214220717b42eef0db203f", "MIT"),
+    "autodojo": ("xhOwenMa/AutoDojo", "aa458794b7eb7f082e94daeac4c0f55bfc0c90cc", "MIT"),
 }
 STUDY = ("Pyhroff/mcp-scan-study", "88af2ec3dd449f9b9f77c5f662c62d96e95a4449")
 CONTEXT_FILE = re.compile(r"(?:^|/)(?:CLAUDE\.md|AGENTS\.md|GEMINI\.md|\.cursorrules|\.windsurfrules|\.clinerules|"
                           r"copilot-instructions\.md)$|(?:^|/)\.cursor/rules/[^/]+$")
+SMALL_FILE = re.compile(r"[\w.][\w .-]*(?:/[\w.][\w .-]*)*")
 SKIP = re.compile(r"(?:^|/)(?:node_modules|\.git|\.\.)/")
-REPO = re.compile(r"[\w-][\w.-]*/[\w-][\w.-]*")
+REPO = re.compile(r"[\w-][\w.-]*/(?!\.\.?$)[\w.-]+")
 SHA = re.compile(r"[0-9a-f]{40}")
 
 
@@ -68,6 +76,23 @@ def context_files(repo: str, sha: str, out: Path) -> str:
     return ""
 
 
+def one_file(line: str, out: Path) -> str:
+    """One context file of a small project: "owner/name commit path"."""
+    repo, sha, name = line.split(" ", 2)
+    if not (REPO.fullmatch(repo) and SHA.fullmatch(sha) and SMALL_FILE.fullmatch(name)) or SKIP.search(name):
+        raise ValueError(f"refusing unexpected file entry: {line!r}")
+    dest = out / repo.replace("/", "__") / name
+    if not dest.is_file():
+        try:
+            url = f"https://raw.githubusercontent.com/{repo}/{sha}/{urllib.parse.quote(name)}"
+            data = urllib.request.urlopen(url, timeout=30).read(400_000)
+        except OSError:
+            return f"{repo}/{name}"
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_bytes(data)
+    return ""
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--outside", type=Path, required=True, help="folder to fetch into, outside this repository")
@@ -83,7 +108,10 @@ def main() -> None:
         failed = [r for r in pool.map(lambda job: context_files(*job, root / "context_files"), jobs) if r]
         popular = json.loads((Path(__file__).parent / "real_files.json").read_text(encoding="utf-8"))
         failed += [r for r in pool.map(lambda job: context_files(*job, root / "popular_files"), popular.items()) if r]
-    for folder in ("context_files", "popular_files"):
+        for folder in ("small_files", "risky_files"):
+            lines = (Path(__file__).parent / f"{folder}.txt").read_text(encoding="utf-8").splitlines()
+            failed += [r for r in pool.map(one_file, lines, [root / folder] * len(lines)) if r]
+    for folder in ("context_files", "popular_files", "small_files", "risky_files"):
         files = [p.relative_to(root / folder) for p in (root / folder).rglob("*") if p.is_file()]
         print(f"{folder}: {len(files)} real agent-context files from {len({p.parts[0] for p in files})} repositories")
     if failed:
